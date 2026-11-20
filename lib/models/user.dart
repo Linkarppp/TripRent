@@ -1,55 +1,119 @@
-import 'dart:convert';
-
-class AppUser {
+class User {
+  final String id;
   final String username;
-  final String password; // hashed
-  final String namaLengkap;
   final String email;
+  final String namaLengkap;
   final String noTelp;
-  final String foto;
+  final String password;
+  final String? foto;
   final String level;
-  final String blokir;
+  final String role; // 'admin' | 'user' | 'driver'
+  final String status; // 'aktif' | 'nonaktif'
+  final int? driverId; // Relasi ke ID Supir jika rolenya adalah 'driver'
 
-  AppUser({
+  const User({
+    required this.id,
     required this.username,
-    required this.password,
-    required this.namaLengkap,
     required this.email,
+    required this.namaLengkap,
     required this.noTelp,
-    this.foto = '',
-    this.level = 'user',
-    this.blokir = 'N',
+    required this.password,
+    this.foto,
+    this.level = 'VIP Member',
+    this.role = 'user',
+    this.status = 'aktif',
+    this.driverId,
   });
+
+  bool get isAdmin =>
+      role.toLowerCase() == 'admin' ||
+      level.toLowerCase().contains('admin') ||
+      username.toLowerCase() == 'admin' ||
+      email.toLowerCase().contains('admin');
+
+  bool get isDriver =>
+      role.toLowerCase() == 'driver' ||
+      role.toLowerCase() == 'supir' ||
+      level.toLowerCase().contains('supir') ||
+      level.toLowerCase().contains('driver');
+
+  bool get isUser => !isAdmin && !isDriver;
+
+  bool get isAktif => status.toLowerCase() != 'nonaktif';
+
+  String get roleDisplayName {
+    if (isAdmin) return 'Administrator';
+    if (isDriver) return 'Supir (Driver)';
+    return 'Pelanggan (User)';
+  }
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'username': username,
-      'password': password,
-      'nama_lengkap': namaLengkap,
       'email': email,
-      'no_telp': noTelp,
+      'namaLengkap': namaLengkap,
+      'noTelp': noTelp,
+      'password': password,
       'foto': foto,
       'level': level,
-      'blokir': blokir,
+      'role': role,
+      'status': status,
+      'driverId': driverId,
     };
   }
 
-  factory AppUser.fromJson(Map<String, dynamic> json) {
-    return AppUser(
-      username: json['username'] ?? '',
-      password: json['password'] ?? '',
-      namaLengkap: json['nama_lengkap'] ?? '',
-      email: json['email'] ?? '',
-      noTelp: json['no_telp'] ?? '',
-      foto: json['foto'] ?? '',
-      level: json['level'] ?? 'user',
-      blokir: json['blokir'] ?? 'N',
+  factory User.fromJson(Map<String, dynamic> json) {
+    final levelVal = json['level'] as String? ?? 'Member';
+    final roleVal = json['role'] as String? ??
+        (levelVal.toLowerCase().contains('admin')
+            ? 'admin'
+            : (levelVal.toLowerCase().contains('driver') ||
+                    levelVal.toLowerCase().contains('supir')
+                ? 'driver'
+                : 'user'));
+    return User(
+      id: json['id'] as String? ?? '',
+      username: json['username'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      namaLengkap: json['namaLengkap'] as String? ?? '',
+      noTelp: json['noTelp'] as String? ?? '',
+      password: json['password'] as String? ?? '',
+      foto: json['foto'] as String?,
+      level: levelVal,
+      role: roleVal,
+      status: json['status'] as String? ?? 'aktif',
+      driverId: json['driverId'] is int
+          ? json['driverId'] as int
+          : int.tryParse(json['driverId']?.toString() ?? ''),
     );
   }
 
-  String toJsonString() => jsonEncode(toJson());
-
-  factory AppUser.fromJsonString(String jsonString) {
-    return AppUser.fromJson(jsonDecode(jsonString));
+  User copyWith({
+    String? id,
+    String? username,
+    String? email,
+    String? namaLengkap,
+    String? noTelp,
+    String? password,
+    String? foto,
+    String? level,
+    String? role,
+    String? status,
+    int? driverId,
+  }) {
+    return User(
+      id: id ?? this.id,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      namaLengkap: namaLengkap ?? this.namaLengkap,
+      noTelp: noTelp ?? this.noTelp,
+      password: password ?? this.password,
+      foto: foto ?? this.foto,
+      level: level ?? this.level,
+      role: role ?? this.role,
+      status: status ?? this.status,
+      driverId: driverId ?? this.driverId,
+    );
   }
 }

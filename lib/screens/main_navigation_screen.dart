@@ -30,7 +30,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       const FleetScreen(),
       const OrdersScreen(),
       const DriversScreen(),
-      const ProfileScreen(),
+      ProfileScreen(onNavigateTab: _onTabSelected),
     ];
 
     return Scaffold(
@@ -47,9 +47,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, -3),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
             ),
           ],
         ),
@@ -60,7 +60,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home'),
+                _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Beranda'),
                 _buildNavItem(1, Icons.directions_car_filled_rounded, Icons.directions_car_outlined, 'Armada'),
                 _buildOrderNavItem(2, Icons.receipt_long_rounded, Icons.receipt_long_outlined, 'Pesanan'),
                 _buildNavItem(3, Icons.badge_rounded, Icons.badge_outlined, 'Sopir'),
@@ -80,26 +80,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primary.withValues(alpha: 0.1) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? AppTheme.primaryLight.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              color: isSelected ? AppTheme.primary : AppTheme.textMuted,
+              color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
               size: 22,
             ),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? AppTheme.primary : AppTheme.textMuted,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
             ),
           ],
@@ -113,19 +113,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return ListenableBuilder(
       listenable: TripRentStore.instance,
       builder: (context, _) {
-        final pendingCount = TripRentStore.instance.orders
-            .where((o) => o.status.toLowerCase() == 'proses' || o.status.toLowerCase() == 'pending')
-            .length;
-
+        final orderCount = TripRentStore.instance.orders.length;
         return GestureDetector(
           onTap: () => _onTabSelected(index),
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.primary.withValues(alpha: 0.1) : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              color: isSelected ? AppTheme.primaryLight.withValues(alpha: 0.12) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -135,28 +132,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   children: [
                     Icon(
                       isSelected ? activeIcon : inactiveIcon,
-                      color: isSelected ? AppTheme.primary : AppTheme.textMuted,
+                      color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
                       size: 22,
                     ),
-                    if (pendingCount > 0)
+                    if (orderCount > 0)
                       Positioned(
-                        top: -3,
-                        right: -7,
+                        right: -8,
+                        top: -4,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                          decoration: BoxDecoration(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
                             color: AppTheme.primary,
-                            borderRadius: BorderRadius.circular(10),
+                            shape: BoxShape.circle,
                           ),
-                          constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
                           child: Text(
-                            '$pendingCount',
+                            '$orderCount',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                             ),
-                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),
@@ -166,9 +161,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 Text(
                   label,
                   style: TextStyle(
-                    color: isSelected ? AppTheme.primary : AppTheme.textMuted,
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   ),
                 ),
               ],

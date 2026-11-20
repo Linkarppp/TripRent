@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'services/auth_service.dart';
 import 'data/mock_database.dart';
-import 'screens/main_navigation_screen.dart';
-import 'screens/login_screen.dart';
+import 'screens/admin/admin_dashboard.dart';
+import 'screens/user/user_dashboard.dart';
+import 'screens/driver/driver_dashboard.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -11,9 +11,9 @@ void main() {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppTheme.surface,
+      systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
   runApp(const TripRentApp());
@@ -25,67 +25,61 @@ class TripRentApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TripRent - Luxury Rent a Car & Marketplace',
+      title: 'TripRent - Rental Mobil Online',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const _AuthGate(),
+      theme: AppTheme.darkTheme,
+      home: const AuthGate(),
     );
   }
 }
 
-/// Checks auth state and shows either LoginScreen or MainNavigationScreen.
-class _AuthGate extends StatefulWidget {
-  const _AuthGate();
+/// AuthGate: decides which dashboard to show based on login state and role.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
 
   @override
-  State<_AuthGate> createState() => _AuthGateState();
+  State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends State<_AuthGate> {
-  bool _isLoading = true;
-  bool _isLoggedIn = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkAuth();
-  }
-
-  Future<void> _checkAuth() async {
-    final authService = AuthService();
-    await authService.init();
-    final loggedIn = await authService.isLoggedIn();
-
-    if (loggedIn) {
-      final user = await authService.getCurrentUser();
-      if (user != null) {
-        TripRentStore.instance.currentUser = user;
-      }
-    }
-
-    if (mounted) {
-      setState(() {
-        _isLoggedIn = loggedIn;
-        _isLoading = false;
-      });
-    }
-  }
-
+class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppTheme.background,
-        body: Center(
-          child: CircularProgressIndicator(color: AppTheme.primary),
-        ),
-      );
-    }
+    return ListenableBuilder(
+      listenable: TripRentStore.instance,
+      builder: (context, _) {
+        final user = TripRentStore.instance.currentUser;
+        final isLoggedIn = TripRentStore.instance.isLoggedIn && user != null;
 
-    if (_isLoggedIn) {
-      return const MainNavigationScreen();
-    }
+        if (!isLoggedIn) {
+          // Show user dashboard as guest (allows browsing)
+          return UserDashboard(
+            onLogout: () {
+              // Already logged out, no-op
+            },
+          );
+        }
 
-    return const LoginScreen();
+        // Route based on role
+        switch (user.role) {
+          case 'admin':
+            return const AdminDashboard(
+              bypassAuthForTesting: true,
+            );
+          case 'driver':
+            return DriverDashboard(
+              onLogout: () {
+                TripRentStore.instance.logout();
+              },
+            );
+          case 'user':
+          default:
+            return UserDashboard(
+              onLogout: () {
+                TripRentStore.instance.logout();
+              },
+            );
+        }
+      },
+    );
   }
 }
