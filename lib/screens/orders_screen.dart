@@ -3,6 +3,7 @@ import '../data/mock_database.dart';
 import '../models/order.dart';
 import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
+import '../utils/whatsapp_launcher.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -20,9 +21,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardColor,
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: AppTheme.cardBorder),
         ),
         title: Row(
@@ -42,7 +43,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             children: [
               Text(
                 'Kode: ${order.kodeOrders}',
-                style: const TextStyle(color: AppTheme.primaryLight, fontSize: 13, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: AppTheme.primary, fontSize: 13, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               _dialogRow('Pemesan', order.namaPemesan),
@@ -57,13 +58,41 @@ class _OrdersScreenState extends State<OrdersScreen> {
               const Divider(color: AppTheme.cardBorder, height: 20),
               _dialogRow('Rekening', order.bankPembayaran),
               _dialogRow('Total Tagihan', Formatters.rupiah(order.totalHarga), isBold: true),
+              if (order.driver != null) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      openWhatsApp(
+                        context,
+                        order.driver!.noHp,
+                        message: 'Halo ${order.driver!.nama}, saya ingin menghubungi Anda terkait pesanan TripRent saya (${order.kodeOrders}).',
+                      );
+                    },
+                    icon: const Icon(Icons.phone_in_talk_rounded, size: 16),
+                    label: Text(
+                      'Telepon ${order.driver!.nama.split(" ").first} (WhatsApp)',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF00A884),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup', style: TextStyle(color: AppTheme.primaryLight)),
+            child: const Text('Tutup', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -84,7 +113,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Text(
               value,
               style: TextStyle(
-                color: isBold ? AppTheme.success : AppTheme.textPrimary,
+                color: isBold ? AppTheme.primary : AppTheme.textPrimary,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
                 fontSize: 12,
               ),
@@ -99,7 +128,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Color color;
     switch (status.toLowerCase()) {
       case 'proses':
-        color = AppTheme.primaryLight;
+        color = AppTheme.primary;
         break;
       case 'selesai':
         color = AppTheme.success;
@@ -114,9 +143,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         status,
@@ -142,7 +171,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return Scaffold(
           backgroundColor: AppTheme.background,
           appBar: AppBar(
-            title: const Text('Pesanan & Riwayat Sewa'),
+            title: const Text('Pesanan & Riwayat Sewa TripRent'),
           ),
           body: Column(
             children: [
@@ -159,18 +188,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
-                            color: isSel ? AppTheme.primary : AppTheme.cardColor,
+                            color: isSel ? AppTheme.primary : Colors.white,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isSel ? AppTheme.primaryLight : AppTheme.cardBorder,
+                              color: isSel ? AppTheme.primary : AppTheme.cardBorder,
                             ),
+                            boxShadow: isSel ? AppTheme.hoverShadow : null,
                           ),
                           child: Text(
                             st,
                             style: TextStyle(
                               color: isSel ? Colors.white : AppTheme.textSecondary,
                               fontSize: 12,
-                              fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                             ),
                           ),
                         ),
@@ -183,14 +213,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
               // Orders List
               Expanded(
                 child: filteredOrders.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.receipt_long_outlined, size: 54, color: AppTheme.textMuted),
-                            SizedBox(height: 12),
-                            Text('Belum ada pesanan pada kategori ini.',
-                                style: TextStyle(color: AppTheme.textSecondary)),
+                            Icon(Icons.receipt_long_outlined, size: 54, color: AppTheme.textMuted.withValues(alpha: 0.5)),
+                            const SizedBox(height: 12),
+                            const Text('Belum ada pesanan pada kategori ini.',
+                                style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
                           ],
                         ),
                       )
@@ -203,16 +233,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: AppTheme.cardColor,
-                              borderRadius: BorderRadius.circular(20),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: AppTheme.cardBorder),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              boxShadow: AppTheme.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +248,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     Text(
                                       order.kodeOrders,
                                       style: const TextStyle(
-                                        color: AppTheme.primaryLight,
+                                        color: AppTheme.primary,
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -286,14 +310,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.surfaceLight.withValues(alpha: 0.5),
+                                    color: AppTheme.surfaceLight,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Column(
                                     children: [
                                       Row(
                                         children: [
-                                          const Icon(Icons.my_location, size: 14, color: AppTheme.primaryLight),
+                                          const Icon(Icons.my_location, size: 14, color: AppTheme.primary),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
@@ -338,14 +362,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ],
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.cardBorder,
+                                        color: AppTheme.surfaceLight,
                                         borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: AppTheme.cardBorder),
                                       ),
                                       child: Text(
                                         order.pakaiSopir ? 'Dengan Sopir' : 'Lepas Kunci',
-                                        style: const TextStyle(color: AppTheme.textPrimary, fontSize: 10),
+                                        style: const TextStyle(color: AppTheme.textPrimary, fontSize: 10, fontWeight: FontWeight.w600),
                                       ),
                                     ),
                                   ],
@@ -364,7 +389,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         Text(
                                           Formatters.rupiah(order.totalHarga),
                                           style: const TextStyle(
-                                            color: AppTheme.textPrimary,
+                                            color: AppTheme.primary,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 16,
                                           ),
@@ -374,14 +399,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     OutlinedButton(
                                       onPressed: () => _showInvoiceDialog(order),
                                       style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppTheme.primaryLight,
+                                        foregroundColor: AppTheme.primary,
                                         side: const BorderSide(color: AppTheme.cardBorder),
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(10),
                                         ),
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                       ),
-                                      child: const Text('Detail Invoice', style: TextStyle(fontSize: 12)),
+                                      child: const Text('Detail Invoice', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                     ),
                                   ],
                                 ),

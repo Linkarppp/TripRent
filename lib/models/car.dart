@@ -19,6 +19,14 @@ class Car {
   final String transmisi;
   final List<String> detailImages;
 
+  // New fields matching the TripRent photo layout
+  final String brand;
+  final String trim;
+  final String mileage;
+  final String fuelType;
+  final String location;
+  final bool isFavorite;
+
   Car({
     required this.id,
     required this.nama,
@@ -37,8 +45,14 @@ class Car {
     this.hits = 0,
     required this.category,
     this.rating = 4.8,
-    this.transmisi = 'Otomatis',
+    this.transmisi = 'Automatic',
     this.detailImages = const [],
+    this.brand = 'Toyota',
+    this.trim = '',
+    this.mileage = '25,000 km',
+    this.fuelType = 'Gasoline',
+    this.location = 'Padang, Sumatera Barat',
+    this.isFavorite = false,
   });
 
   Car copyWith({
@@ -61,6 +75,12 @@ class Car {
     double? rating,
     String? transmisi,
     List<String>? detailImages,
+    String? brand,
+    String? trim,
+    String? mileage,
+    String? fuelType,
+    String? location,
+    bool? isFavorite,
   }) {
     return Car(
       id: id ?? this.id,
@@ -82,6 +102,12 @@ class Car {
       rating: rating ?? this.rating,
       transmisi: transmisi ?? this.transmisi,
       detailImages: detailImages ?? this.detailImages,
+      brand: brand ?? this.brand,
+      trim: trim ?? this.trim,
+      mileage: mileage ?? this.mileage,
+      fuelType: fuelType ?? this.fuelType,
+      location: location ?? this.location,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/mock_database.dart';
 import '../theme/app_theme.dart';
+import '../utils/whatsapp_launcher.dart';
 
 class DriversScreen extends StatelessWidget {
   const DriversScreen({super.key});
@@ -12,7 +13,7 @@ class DriversScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text('Tim Sopir Profesional'),
+        title: const Text('Tim Sopir Profesional TripRent'),
       ),
       body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
@@ -23,16 +24,10 @@ class DriversScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppTheme.cardColor,
-              borderRadius: BorderRadius.circular(22),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppTheme.cardBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              boxShadow: AppTheme.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +52,7 @@ class DriversScreen extends StatelessWidget {
                                   driver.nama,
                                   style: const TextStyle(
                                     color: AppTheme.textPrimary,
-                                    fontSize: 17,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -65,7 +60,7 @@ class DriversScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.success.withValues(alpha: 0.15),
+                                  color: AppTheme.success.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: AppTheme.success.withValues(alpha: 0.3)),
                                 ),
@@ -88,18 +83,18 @@ class DriversScreen extends StatelessWidget {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              const Icon(Icons.star_rounded, color: AppTheme.warning, size: 16),
+                              const Icon(Icons.star_rounded, color: AppTheme.starGold, size: 16),
                               const SizedBox(width: 3),
                               Text(
                                 driver.rating.toStringAsFixed(2),
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              const Icon(Icons.verified, color: AppTheme.primaryLight, size: 14),
+                              const Icon(Icons.verified, color: AppTheme.primary, size: 14),
                               const SizedBox(width: 4),
                               Text(
                                 '${driver.totalPerjalanan} Perjalanan',
@@ -144,36 +139,37 @@ class DriversScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Menghubungi ${driver.nama} (${driver.noHp})...')),
-                          );
-                        },
+                        onPressed: () => openWhatsApp(
+                          context,
+                          driver.noHp,
+                          message: 'Halo ${driver.nama}, saya ingin menghubungi Anda terkait layanan TripRent.',
+                        ),
                         icon: const Icon(Icons.chat_outlined, size: 16),
-                        label: const Text('WhatsApp', style: TextStyle(fontSize: 12)),
+                        label: const Text('WhatsApp Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.success,
-                          side: BorderSide(color: AppTheme.success.withValues(alpha: 0.5)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          foregroundColor: const Color(0xFF00A884), // WhatsApp Green
+                          side: const BorderSide(color: Color(0xFF00A884)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Memulai panggilan ke ${driver.nama}...')),
-                          );
-                        },
-                        icon: const Icon(Icons.call, size: 16),
-                        label: const Text('Panggil Sopir', style: TextStyle(fontSize: 12)),
+                        onPressed: () => openWhatsApp(
+                          context,
+                          driver.noHp,
+                          message: 'Halo ${driver.nama}, saya ingin melakukan panggilan WhatsApp terkait layanan TripRent.',
+                        ),
+                        icon: const Icon(Icons.phone_in_talk_rounded, size: 16),
+                        label: const Text('Telepon WhatsApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
+                          backgroundColor: const Color(0xFF00A884), // WhatsApp Green
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),

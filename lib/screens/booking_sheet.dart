@@ -87,11 +87,11 @@ class _BookingSheetState extends State<BookingSheet> {
       initialDateRange: DateTimeRange(start: _startDate, end: _endDate),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
               primary: AppTheme.primary,
               onPrimary: Colors.white,
-              surface: AppTheme.cardColor,
+              surface: Colors.white,
               onSurface: AppTheme.textPrimary,
             ),
           ),
@@ -153,25 +153,25 @@ class _BookingSheetState extends State<BookingSheet> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardColor,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: AppTheme.cardBorder),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 68,
-                height: 68,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
-                  color: AppTheme.success.withValues(alpha: 0.15),
+                  color: AppTheme.success.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
                   color: AppTheme.success,
-                  size: 44,
+                  size: 40,
                 ),
               ),
               const SizedBox(height: 16),
@@ -179,7 +179,7 @@ class _BookingSheetState extends State<BookingSheet> {
                 'Pemesanan Berhasil!',
                 style: TextStyle(
                   color: AppTheme.textPrimary,
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -188,9 +188,9 @@ class _BookingSheetState extends State<BookingSheet> {
                 'Kode Transaksi:\n${order.kodeOrders}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: AppTheme.primaryLight,
+                  color: AppTheme.primary,
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 16),
@@ -198,7 +198,7 @@ class _BookingSheetState extends State<BookingSheet> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppTheme.surfaceLight,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
                   children: [
@@ -219,19 +219,21 @@ class _BookingSheetState extends State<BookingSheet> {
                   fontSize: 11,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  child: const Text('Tutup & Cek Pesanan'),
+                  child: const Text('Tutup & Cek Pesanan', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -254,7 +256,7 @@ class _BookingSheetState extends State<BookingSheet> {
           Text(
             value,
             style: TextStyle(
-              color: isBold ? AppTheme.success : AppTheme.textPrimary,
+              color: isBold ? AppTheme.primary : AppTheme.textPrimary,
               fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
               fontSize: 12,
             ),
@@ -268,8 +270,8 @@ class _BookingSheetState extends State<BookingSheet> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -288,21 +290,21 @@ class _BookingSheetState extends State<BookingSheet> {
                   // Drag Handle
                   Center(
                     child: Container(
-                      width: 44,
-                      height: 5,
+                      width: 40,
+                      height: 4,
                       decoration: BoxDecoration(
                         color: AppTheme.cardBorder,
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // Header with Car Summary
                   Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                         child: Image.network(
                           widget.car.gambarUtama,
                           width: 70,
@@ -311,7 +313,7 @@ class _BookingSheetState extends State<BookingSheet> {
                           errorBuilder: (_, _, _) => Container(
                             width: 70,
                             height: 50,
-                            color: AppTheme.cardColor,
+                            color: AppTheme.surfaceLight,
                             child: const Icon(Icons.directions_car, color: AppTheme.textMuted),
                           ),
                         ),
@@ -333,7 +335,7 @@ class _BookingSheetState extends State<BookingSheet> {
                             Text(
                               '${Formatters.rupiah(widget.car.hargaSewa)} /hari • ${widget.car.termasuk}',
                               style: const TextStyle(
-                                color: AppTheme.primaryLight,
+                                color: AppTheme.primary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -343,9 +345,9 @@ class _BookingSheetState extends State<BookingSheet> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
                   const Divider(color: AppTheme.cardBorder),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
                   // Date Range Picker Button
                   const Text(
@@ -362,8 +364,8 @@ class _BookingSheetState extends State<BookingSheet> {
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppTheme.cardColor,
-                        borderRadius: BorderRadius.circular(14),
+                        color: AppTheme.surfaceLight,
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppTheme.cardBorder),
                       ),
                       child: Row(
@@ -372,7 +374,7 @@ class _BookingSheetState extends State<BookingSheet> {
                           Row(
                             children: [
                               const Icon(Icons.calendar_month_rounded,
-                                  color: AppTheme.primaryLight, size: 20),
+                                  color: AppTheme.primary, size: 20),
                               const SizedBox(width: 12),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,7 +404,7 @@ class _BookingSheetState extends State<BookingSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
 
                   // Driver Option
                   Row(
@@ -430,7 +432,7 @@ class _BookingSheetState extends State<BookingSheet> {
                       ),
                       Switch.adaptive(
                         value: _useDriver,
-                        activeThumbColor: AppTheme.primaryLight,
+                        activeColor: AppTheme.primary,
                         onChanged: (val) {
                           setState(() {
                             _useDriver = val;
@@ -446,15 +448,15 @@ class _BookingSheetState extends State<BookingSheet> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppTheme.cardColor,
-                        borderRadius: BorderRadius.circular(14),
+                        color: AppTheme.surfaceLight,
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppTheme.cardBorder),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<Driver>(
                           value: _selectedDriver,
                           isExpanded: true,
-                          dropdownColor: AppTheme.cardColor,
+                          dropdownColor: Colors.white,
                           items: TripRentStore.instance.drivers.map((drv) {
                             return DropdownMenuItem<Driver>(
                               value: drv,
@@ -482,7 +484,7 @@ class _BookingSheetState extends State<BookingSheet> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
 
                   // Customer Form
                   const Text(
@@ -514,7 +516,7 @@ class _BookingSheetState extends State<BookingSheet> {
                   const SizedBox(height: 10),
                   _buildInputField('Catatan Khusus (Opsional)', _notesController, Icons.notes_outlined, maxLines: 2),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
                   // Payment Bank Selector
                   const Text(
                     'Pilihan Rekening Pembayaran',
@@ -534,17 +536,17 @@ class _BookingSheetState extends State<BookingSheet> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isSel ? AppTheme.primary.withValues(alpha: 0.15) : AppTheme.cardColor,
+                          color: isSel ? AppTheme.primary.withValues(alpha: 0.1) : Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSel ? AppTheme.primaryLight : AppTheme.cardBorder,
+                            color: isSel ? AppTheme.primary : AppTheme.cardBorder,
                           ),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               isSel ? Icons.radio_button_checked : Icons.radio_button_off,
-                              color: isSel ? AppTheme.primaryLight : AppTheme.textMuted,
+                              color: isSel ? AppTheme.primary : AppTheme.textMuted,
                               size: 20,
                             ),
                             const SizedBox(width: 12),
@@ -569,7 +571,7 @@ class _BookingSheetState extends State<BookingSheet> {
                     );
                   }),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   const Divider(color: AppTheme.cardBorder),
                   const SizedBox(height: 12),
 
@@ -577,8 +579,8 @@ class _BookingSheetState extends State<BookingSheet> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardColor,
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppTheme.surfaceLight,
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppTheme.cardBorder),
                     ),
                     child: Column(
@@ -601,7 +603,7 @@ class _BookingSheetState extends State<BookingSheet> {
                             Text(
                               Formatters.rupiah(_totalCost),
                               style: const TextStyle(
-                                color: AppTheme.primaryLight,
+                                color: AppTheme.primary,
                                 fontWeight: FontWeight.w900,
                                 fontSize: 18,
                               ),
@@ -612,7 +614,7 @@ class _BookingSheetState extends State<BookingSheet> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
 
                   // Submit Button
                   SizedBox(
@@ -622,12 +624,11 @@ class _BookingSheetState extends State<BookingSheet> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        elevation: 6,
-                        shadowColor: AppTheme.primary.withValues(alpha: 0.5),
                       ),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -676,24 +677,24 @@ class _BookingSheetState extends State<BookingSheet> {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
-        prefixIcon: Icon(icon, color: AppTheme.primaryLight, size: 18),
+        prefixIcon: Icon(icon, color: AppTheme.primary, size: 18),
         filled: true,
-        fillColor: AppTheme.cardColor,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppTheme.cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.primaryLight),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.primary),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppTheme.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppTheme.danger),
         ),
       ),

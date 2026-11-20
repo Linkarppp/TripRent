@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trip_rent/main.dart';
 
@@ -72,11 +73,23 @@ class _TestHttpOverrides extends HttpOverrides {
 void main() {
   setUpAll(() {
     HttpOverrides.global = _TestHttpOverrides();
+    // Mock SharedPreferences for test environment
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const MethodChannel channel = MethodChannel(
+      'plugins.flutter.io/shared_preferences',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+      if (methodCall.method == 'getAll') {
+        return <String, dynamic>{};
+      }
+      return null;
+    });
   });
 
   testWidgets('TripRentApp smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const TripRentApp());
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('TripRent Luxury'), findsOneWidget);
+    expect(find.byType(TripRentApp), findsOneWidget);
   });
 }

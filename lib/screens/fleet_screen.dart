@@ -23,12 +23,12 @@ class _FleetScreenState extends State<FleetScreen> {
 
   final List<String> _categories = [
     'Semua',
-    'Supercar',
-    'Luxury Sedan',
-    'Executive',
+    'Sedan',
     'SUV',
-    'Sportivo',
-    'Family Van',
+    'Supercar',
+    'Coupe',
+    'Convertible',
+    'Van',
   ];
 
   final List<String> _sortOptions = [
@@ -70,13 +70,14 @@ class _FleetScreenState extends State<FleetScreen> {
 
         // Filter
         if (_selectedCategory != 'Semua') {
-          cars = cars.where((c) => c.category == _selectedCategory).toList();
+          cars = cars.where((c) => c.category.toLowerCase() == _selectedCategory.toLowerCase()).toList();
         }
         if (_searchQuery.isNotEmpty) {
           cars = cars.where((c) {
             return c.nama.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                c.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
                 c.mesin.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                c.termasuk.toLowerCase().contains(_searchQuery.toLowerCase());
+                c.location.toLowerCase().contains(_searchQuery.toLowerCase());
           }).toList();
         }
 
@@ -101,7 +102,7 @@ class _FleetScreenState extends State<FleetScreen> {
         return Scaffold(
           backgroundColor: AppTheme.background,
           appBar: AppBar(
-            title: const Text('Katalog Armada'),
+            title: const Text('Katalog Armada TripRent'),
             actions: [
               IconButton(
                 icon: Icon(
@@ -124,18 +125,19 @@ class _FleetScreenState extends State<FleetScreen> {
                       child: Container(
                         height: 46,
                         decoration: BoxDecoration(
-                          color: AppTheme.cardColor,
-                          borderRadius: BorderRadius.circular(14),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppTheme.cardBorder),
+                          boxShadow: AppTheme.cardShadow,
                         ),
                         child: TextField(
                           controller: _searchController,
                           style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
                           onChanged: (val) => setState(() => _searchQuery = val),
                           decoration: const InputDecoration(
-                            hintText: 'Cari armada mobil...',
+                            hintText: 'Cari mobil, merk, atau kota...',
                             hintStyle: TextStyle(color: AppTheme.textMuted, fontSize: 12),
-                            prefixIcon: Icon(Icons.search, color: AppTheme.primaryLight, size: 18),
+                            prefixIcon: Icon(Icons.search, color: AppTheme.primary, size: 20),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(vertical: 12),
                           ),
@@ -148,16 +150,17 @@ class _FleetScreenState extends State<FleetScreen> {
                       height: 46,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: AppTheme.cardColor,
-                        borderRadius: BorderRadius.circular(14),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppTheme.cardBorder),
+                        boxShadow: AppTheme.cardShadow,
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _sortBy,
-                          dropdownColor: AppTheme.cardColor,
-                          icon: const Icon(Icons.sort, color: AppTheme.primaryLight, size: 18),
-                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12),
+                          dropdownColor: Colors.white,
+                          icon: const Icon(Icons.sort, color: AppTheme.primary, size: 18),
+                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                           items: _sortOptions.map((s) {
                             return DropdownMenuItem<String>(
                               value: s,
@@ -174,9 +177,9 @@ class _FleetScreenState extends State<FleetScreen> {
                 ),
               ),
 
-              // Categories scroll
+              // Categories Horizontal Scroll
               SizedBox(
-                height: 36,
+                height: 38,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
@@ -188,20 +191,21 @@ class _FleetScreenState extends State<FleetScreen> {
                     return GestureDetector(
                       onTap: () => setState(() => _selectedCategory = cat),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isSel ? AppTheme.primary : AppTheme.cardColor,
-                          borderRadius: BorderRadius.circular(18),
+                          color: isSel ? AppTheme.primary : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isSel ? AppTheme.primaryLight : AppTheme.cardBorder,
+                            color: isSel ? AppTheme.primary : AppTheme.cardBorder,
                           ),
+                          boxShadow: isSel ? AppTheme.hoverShadow : null,
                         ),
                         child: Text(
                           cat,
                           style: TextStyle(
                             color: isSel ? Colors.white : AppTheme.textSecondary,
-                            fontSize: 11.5,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                            fontSize: 12,
+                            fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                           ),
                         ),
                       ),
@@ -217,8 +221,8 @@ class _FleetScreenState extends State<FleetScreen> {
                 child: Row(
                   children: [
                     Text(
-                      'Menampilkan ${cars.length} Mobil',
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                      'Menampilkan ${cars.length} Mobil Terverifikasi',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -228,10 +232,17 @@ class _FleetScreenState extends State<FleetScreen> {
               // Content List or Grid
               Expanded(
                 child: cars.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Tidak ada mobil yang sesuai filter.',
-                          style: TextStyle(color: AppTheme.textSecondary),
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.directions_car_outlined, size: 56, color: AppTheme.textMuted.withValues(alpha: 0.5)),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Tidak ada mobil yang sesuai filter.',
+                              style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+                            ),
+                          ],
                         ),
                       )
                     : _isGridView
@@ -241,7 +252,7 @@ class _FleetScreenState extends State<FleetScreen> {
                               crossAxisCount: 2,
                               crossAxisSpacing: 12,
                               mainAxisSpacing: 12,
-                              childAspectRatio: 0.68,
+                              childAspectRatio: 0.65,
                             ),
                             itemCount: cars.length,
                             itemBuilder: (ctx, idx) {
@@ -274,9 +285,10 @@ class _FleetScreenState extends State<FleetScreen> {
       onTap: () => _navigateToDetail(car),
       child: Container(
         decoration: BoxDecoration(
-          color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(18),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppTheme.cardBorder),
+          boxShadow: AppTheme.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -297,17 +309,17 @@ class _FleetScreenState extends State<FleetScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.black87,
+                        color: Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.star, color: AppTheme.warning, size: 12),
+                          const Icon(Icons.star, color: AppTheme.starGold, size: 12),
                           const SizedBox(width: 2),
                           Text(
                             car.rating.toStringAsFixed(1),
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: AppTheme.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -333,15 +345,15 @@ class _FleetScreenState extends State<FleetScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${car.tahun} • ${car.mesin}',
+                    '${car.tahun} • ${car.mileage}',
                     style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     Formatters.rupiah(car.hargaSewa),
                     style: const TextStyle(
-                      color: AppTheme.primaryLight,
-                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                      fontWeight: FontWeight.w800,
                       fontSize: 13,
                     ),
                   ),

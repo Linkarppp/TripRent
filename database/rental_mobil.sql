@@ -908,7 +908,8 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`username`, `password`, `nama_lengkap`, `email`, `no_telp`, `foto`, `level`, `blokir`, `id_session`) VALUES
-('\0', '*4ACFE3202A5FF5CF467898FC58AAB1D615029441', '\0', '\0', '0877474575899', '', 'user', 'N', '');
+('admin', 'YWRtaW4xMjM=', 'Administrator TripRent', 'admin@triprent.com', '081267771344', '', 'admin', 'N', ''),
+('robby', 'cm9iYnkxMjM=', 'Robby Prihandaya', 'robby.prihandaya@gmail.com', '081267771344', '', 'user', 'N', '');
 
 -- --------------------------------------------------------
 
