@@ -71,7 +71,7 @@ class TripRentStore extends ChangeNotifier {
 
   // Daftar pesanan milik user yang login
   List<RentalOrder> get userOrders {
-    if (_currentUser == null) return _orders;
+    if (_currentUser == null) return const [];
     if (_currentUser!.isAdmin) return _orders;
     return _orders.where((o) =>
         o.userId == _currentUser!.id ||

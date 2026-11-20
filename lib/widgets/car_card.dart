@@ -30,7 +30,7 @@ class CarCard extends StatelessWidget {
     return _buildStandardCard(context);
   }
 
-  // --- HORIZONTAL CARD (Matching Screen 5: "Hasil Pencarian") ---
+  // --- HORIZONTAL CARD (Catalog / Search Results List) ---
   Widget _buildHorizontalCard(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
@@ -39,18 +39,18 @@ class CarCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppTheme.cardBorder),
           boxShadow: AppTheme.cardShadow,
         ),
         child: Row(
           children: [
-            // Car Image
+            // Vehicle Image
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                width: 104,
-                height: 80,
+                width: 108,
+                height: 84,
                 color: AppTheme.surfaceLight,
                 child: Image.network(
                   car.gambarUtama,
@@ -69,23 +69,46 @@ class CarCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    car.nama,
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-
-                  // Rating Badge
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 16),
+                      Expanded(
+                        child: Text(
+                          car.nama,
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: car.stok > 0
+                              ? AppTheme.success.withValues(alpha: 0.1)
+                              : AppTheme.danger.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          car.stok > 0 ? 'Tersedia' : 'Disewa',
+                          style: TextStyle(
+                            color: car.stok > 0 ? AppTheme.success : AppTheme.danger,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Rating & Reviews
+                  Row(
+                    children: [
+                      const Icon(Icons.star_rounded, color: AppTheme.accentAmber, size: 15),
                       const SizedBox(width: 3),
                       Text(
                         car.rating.toStringAsFixed(1),
@@ -97,27 +120,27 @@ class CarCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '(2.5k ulasan)',
-                        style: TextStyle(
+                        '(${car.hits}x dilihat)',
+                        style: const TextStyle(
                           color: AppTheme.textMuted,
                           fontSize: 11,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
 
                   // Specs (Kursi & Transmisi)
                   Row(
                     children: [
-                      Icon(Icons.people_alt_outlined, size: 13, color: AppTheme.textSecondary),
+                      const Icon(Icons.people_outline_rounded, size: 13, color: AppTheme.textSecondary),
                       const SizedBox(width: 4),
                       Text(
                         car.kapasitas,
                         style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
                       ),
                       const SizedBox(width: 10),
-                      Icon(Icons.tune_rounded, size: 13, color: AppTheme.textSecondary),
+                      const Icon(Icons.tune_rounded, size: 13, color: AppTheme.textSecondary),
                       const SizedBox(width: 4),
                       Text(
                         car.transmisi,
@@ -135,7 +158,7 @@ class CarCard extends StatelessWidget {
                       Text(
                         Formatters.rupiah(car.hargaSewa),
                         style: const TextStyle(
-                          color: AppTheme.textPrimary,
+                          color: AppTheme.priceColor,
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
@@ -152,16 +175,6 @@ class CarCard extends StatelessWidget {
                 ],
               ),
             ),
-
-            // Chevron Arrow
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceLight,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.chevron_right_rounded, color: AppTheme.textSecondary, size: 20),
-            ),
           ],
         ),
       ),
@@ -176,7 +189,7 @@ class CarCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
           color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppTheme.cardBorder),
           boxShadow: AppTheme.cardShadow,
         ),
@@ -200,35 +213,28 @@ class CarCard extends StatelessWidget {
                         return Container(
                           color: AppTheme.surfaceLight,
                           child: const Center(
-                            child: Icon(Icons.directions_car_filled, size: 64, color: AppTheme.textMuted),
+                            child: Icon(Icons.directions_car_filled, size: 54, color: AppTheme.textMuted),
                           ),
                         );
                       },
                     ),
                   ),
                 ),
-                // Category Badge
+
+                // Category Badge (Top Left)
                 Positioned(
-                  top: 14,
-                  left: 14,
+                  top: 12,
+                  left: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardColor.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.cardBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: AppTheme.primary.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       car.category,
                       style: const TextStyle(
-                        color: AppTheme.primaryLight,
+                        color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.2,
@@ -236,37 +242,24 @@ class CarCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Rating Badge
+
+                // Availability Status (Top Right)
                 Positioned(
-                  top: 14,
-                  right: 14,
+                  top: 12,
+                  right: 12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: car.stok > 0 ? AppTheme.success : AppTheme.danger,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 16),
-                        const SizedBox(width: 4),
-                        Text(
-                          car.rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      car.stok > 0 ? 'Tersedia' : 'Disewa',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -295,57 +288,52 @@ class CarCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceLight,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppTheme.cardBorder),
-                        ),
-                        child: Text(
-                          'Tahun ${car.tahun}',
-                          style: const TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                      Row(
+                        children: [
+                          const Icon(Icons.star_rounded, color: AppTheme.accentAmber, size: 16),
+                          const SizedBox(width: 3),
+                          Text(
+                            car.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  // Feature Pills
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+                  // Key Specifications Chips
+                  Row(
                     children: [
-                      _buildSpecPill(Icons.people_outline, car.kapasitas),
-                      _buildSpecPill(Icons.tune_outlined, car.transmisi),
-                      _buildSpecPill(Icons.local_gas_station_outlined, car.termasuk),
+                      _buildMiniBadge(Icons.people_outline_rounded, car.kapasitas),
+                      const SizedBox(width: 8),
+                      _buildMiniBadge(Icons.tune_rounded, car.transmisi),
+                      const SizedBox(width: 8),
+                      _buildMiniBadge(Icons.speed_rounded, car.mesin),
                     ],
                   ),
                   const SizedBox(height: 14),
-
-                  const Divider(color: AppTheme.cardBorder, height: 1),
+                  const Divider(height: 1, color: AppTheme.cardBorder),
                   const SizedBox(height: 14),
 
-                  // Price & CTA Button
+                  // Bottom Price & Action Button
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Tarif Sewa',
+                            'Mulai dari',
                             style: TextStyle(
                               color: AppTheme.textMuted,
                               fontSize: 11,
                             ),
                           ),
-                          const SizedBox(height: 2),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
@@ -353,45 +341,38 @@ class CarCard extends StatelessWidget {
                               Text(
                                 Formatters.rupiah(car.hargaSewa),
                                 style: const TextStyle(
-                                  color: AppTheme.textPrimary,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.priceColor,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                               const Text(
                                 ' /hari',
                                 style: TextStyle(
                                   color: AppTheme.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ],
                       ),
+
+                      // Tombol Pesan (Orange/Navy CTA)
                       ElevatedButton(
                         onPressed: onBook,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primary,
                           foregroundColor: Colors.white,
-                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                         ),
-                        child: const Row(
-                          children: [
-                            Text(
-                              'Sewa',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            SizedBox(width: 6),
-                            Icon(Icons.arrow_forward_rounded, size: 16),
-                          ],
+                        child: const Text(
+                          'Sewa',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                       ),
                     ],
@@ -405,16 +386,16 @@ class CarCard extends StatelessWidget {
     );
   }
 
-  // --- FEATURED CARD (Horizontal Carousel for "Mobil Populer" on Home Screen) ---
+  // --- FEATURED CARD (Horizontal Carousel on Homepage) ---
   Widget _buildFeaturedCard(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 190,
-        margin: const EdgeInsets.only(right: 14),
+        width: 250,
+        margin: const EdgeInsets.only(right: 14, bottom: 6),
         decoration: BoxDecoration(
           color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppTheme.cardBorder),
           boxShadow: AppTheme.cardShadow,
         ),
@@ -423,54 +404,62 @@ class CarCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Car Image
-            SizedBox(
-              height: 95,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
+            Stack(
+              children: [
+                Container(
+                  height: 112,
+                  width: double.infinity,
+                  color: AppTheme.surfaceLight,
+                  child: Image.network(
                     car.gambarUtama,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
+                    errorBuilder: (_, _, _) => Container(
                       color: AppTheme.surfaceLight,
-                      child: const Center(
-                        child: Icon(Icons.directions_car, color: AppTheme.textMuted, size: 36),
-                      ),
+                      child: const Icon(Icons.directions_car_filled, color: AppTheme.textMuted, size: 36),
                     ),
                   ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.star, color: Color(0xFFF59E0B), size: 11),
-                          const SizedBox(width: 2),
-                          Text(
-                            car.rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      car.category,
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                     ),
                   ),
-                ],
-              ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.95),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, color: AppTheme.accentAmber, size: 14),
+                        const SizedBox(width: 2),
+                        Text(
+                          car.rating.toStringAsFixed(1),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -479,30 +468,40 @@ class CarCard extends StatelessWidget {
                     car.nama,
                     style: const TextStyle(
                       color: AppTheme.textPrimary,
-                      fontSize: 13,
                       fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     '${car.kapasitas} • ${car.transmisi}',
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 10.5,
-                    ),
+                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${Formatters.rupiah(car.hargaSewa)} /hari',
-                    style: const TextStyle(
-                      color: AppTheme.primaryLight,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  const SizedBox(height: 5),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        Formatters.rupiah(car.hargaSewa),
+                        style: const TextStyle(
+                          color: AppTheme.priceColor,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Text(
+                        ' /hari',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -513,9 +512,9 @@ class CarCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSpecPill(IconData icon, String text) {
+  Widget _buildMiniBadge(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppTheme.surfaceLight,
         borderRadius: BorderRadius.circular(8),
@@ -524,15 +523,11 @@ class CarCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppTheme.primaryLight),
-          const SizedBox(width: 5),
+          Icon(icon, size: 12, color: AppTheme.textSecondary),
+          const SizedBox(width: 4),
           Text(
             text,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w500),
           ),
         ],
       ),

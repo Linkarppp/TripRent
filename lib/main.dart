@@ -4,6 +4,7 @@ import 'data/mock_database.dart';
 import 'screens/admin/admin_dashboard.dart';
 import 'screens/user/user_dashboard.dart';
 import 'screens/driver/driver_dashboard.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -11,9 +12,9 @@ void main() {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppTheme.surface,
-      systemNavigationBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.white,
+      systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
   runApp(const TripRentApp());
@@ -25,10 +26,10 @@ class TripRentApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TripRent - Rental Mobil Online',
+      title: 'TripRent - Rental Mobil & Travel',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      home: const AuthGate(),
+      theme: AppTheme.lightTheme,
+      home: const SplashScreen(),
     );
   }
 }

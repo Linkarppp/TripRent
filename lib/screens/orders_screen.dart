@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import '../widgets/shuttle_eticket_card.dart';
 import '../widgets/payment_checkout_dialog.dart';
+import 'login_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -157,6 +158,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return ListenableBuilder(
       listenable: TripRentStore.instance,
       builder: (context, _) {
+        final isLoggedIn = TripRentStore.instance.isLoggedIn && TripRentStore.instance.currentUser != null;
         final allOrders = TripRentStore.instance.userOrders;
         final filteredOrders = _selectedStatus == 'Semua'
             ? allOrders
@@ -206,15 +208,75 @@ class _OrdersScreenState extends State<OrdersScreen> {
               // Orders List
               Expanded(
                 child: filteredOrders.isEmpty
-                    ? const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.receipt_long_outlined, size: 54, color: AppTheme.textMuted),
-                            SizedBox(height: 12),
-                            Text('Belum ada pesanan pada kategori ini.',
-                                style: TextStyle(color: AppTheme.textSecondary)),
-                          ],
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surfaceLight,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppTheme.cardBorder),
+                                ),
+                                child: Icon(
+                                  isLoggedIn ? Icons.receipt_long_outlined : Icons.lock_outline_rounded,
+                                  size: 48,
+                                  color: AppTheme.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                isLoggedIn
+                                    ? 'Belum Ada Pesanan'
+                                    : 'Daftar Pesanan Kosong',
+                                style: const TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                isLoggedIn
+                                    ? 'Belum ada pesanan pada kategori ${_selectedStatus.toLowerCase()}.'
+                                    : 'Silakan masuk ke akun Anda untuk melihat daftar dan riwayat pesanan.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
+                              ),
+                              if (!isLoggedIn) ...[
+                                const SizedBox(height: 20),
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => const LoginScreen(
+                                          promptMessage: 'Masuk untuk melihat daftar dan riwayat pesanan Anda',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.login_rounded, size: 18),
+                                  label: const Text('Masuk Sekarang'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       )
                     : ListView.builder(
@@ -229,13 +291,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               color: AppTheme.cardColor,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: AppTheme.cardBorder),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              boxShadow: AppTheme.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

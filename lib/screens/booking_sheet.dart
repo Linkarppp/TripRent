@@ -674,7 +674,7 @@ class _BookingSheetState extends State<BookingSheet> {
                             Text(
                               Formatters.rupiah(_totalCost),
                               style: const TextStyle(
-                                color: AppTheme.primaryLight,
+                                color: AppTheme.accentOrange,
                                 fontWeight: FontWeight.w900,
                                 fontSize: 18,
                               ),

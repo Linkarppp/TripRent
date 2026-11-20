@@ -113,7 +113,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return ListenableBuilder(
       listenable: TripRentStore.instance,
       builder: (context, _) {
-        final orderCount = TripRentStore.instance.orders.length;
+        final orderCount = TripRentStore.instance.userOrders.length;
         return GestureDetector(
           onTap: () => _onTabSelected(index),
           behavior: HitTestBehavior.opaque,
