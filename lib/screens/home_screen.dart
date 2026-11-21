@@ -602,31 +602,24 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 58,
-                height: 58,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: AppTheme.surfaceLight,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppTheme.cardBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
                 child: Icon(
                   icon,
                   color: AppTheme.primaryLight,
-                  size: 26,
+                  size: 24,
                 ),
               ),
               const SizedBox(height: 6),
@@ -686,23 +679,40 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'TripRent Luxury',
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
-                                ),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryLight.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      color: AppTheme.primaryLight,
+                                      size: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'TripRent Luxury',
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
                               Text(
                                 isLoggedIn
                                     ? 'Halo, ${currentUser.namaLengkap.split(' ').first} 👋'
                                     : 'Selamat Datang 👋',
                                 style: const TextStyle(
                                   color: AppTheme.textPrimary,
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -711,7 +721,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 'Sewa mobil dengan mudah dan harga terbaik!',
                                 style: TextStyle(
                                   color: AppTheme.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                 ),
                               ),
                             ],
@@ -780,7 +790,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Search Bar with modern rounded look (Screen 3 Reference)
+                  // 1. Search Bar with modern rounded look
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
                     child: Container(
@@ -814,7 +824,61 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Promotional Hero Card (Welcome Banner)
+                  // 2. 4 Quick Service Actions inside clean elevated card (Menu Layanan Utama)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.cardBorder),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildQuickActionItem(
+                            icon: Icons.directions_car_filled_rounded,
+                            label: 'Sewa Mobil',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const FleetScreen()),
+                                );
+                              }
+                            },
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.airport_shuttle_rounded,
+                            label: 'Tiket\nShuttle',
+                            onTap: () => _openTicketBooking(),
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.shield_outlined,
+                            label: 'Rental\nJangka Panjang',
+                            onTap: _showLongTermRentalDialog,
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.headset_mic_rounded,
+                            label: 'Bantuan',
+                            onTap: _showHelpBottomSheet,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 3. Promotional Hero Card (Welcome Banner)
                   if (_searchQuery.isEmpty)
                     Container(
                       margin: const EdgeInsets.fromLTRB(20, 0, 20, 18),
@@ -889,46 +953,73 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                  // 4 Quick Service Actions (Screen 3 Reference)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildQuickActionItem(
-                          icon: Icons.directions_car_filled_rounded,
-                          label: 'Sewa Mobil',
-                          onTap: () {
-                            if (widget.onNavigateTab != null) {
-                              widget.onNavigateTab!(1);
-                            } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const FleetScreen()),
-                              );
-                            }
-                          },
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.airport_shuttle_rounded,
-                          label: 'Tiket\nShuttle',
-                          onTap: () => _openTicketBooking(),
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.shield_outlined,
-                          label: 'Rental\nJangka Panjang',
-                          onTap: _showLongTermRentalDialog,
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.headset_mic_rounded,
-                          label: 'Bantuan',
-                          onTap: _showHelpBottomSheet,
-                        ),
-                      ],
+                  // 4. Mobil Populer Section (Featured Cars Horizontal Carousel)
+                  if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Text(
+                                'Mobil Populer',
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 20),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1);
+                              }
+                            },
+                            child: const Row(
+                              children: [
+                                Text(
+                                  'Lihat Semua',
+                                  style: TextStyle(
+                                    color: AppTheme.primaryLight,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(width: 2),
+                                Icon(Icons.chevron_right_rounded, color: AppTheme.primaryLight, size: 18),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    SizedBox(
+                      height: 210,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: featuredCars.length,
+                        itemBuilder: (ctx, idx) {
+                          final car = featuredCars[idx];
+                          return CarCard(
+                            car: car,
+                            isFeatured: true,
+                            onTap: () => _navigateToDetail(car),
+                            onBook: () => _openBooking(car),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
 
-                  // Travel Ticket Banner (Bersih & Rapi: Menuju Halaman Khusus Tiket Shuttle)
+                  // 5. Travel Ticket Banner (Bersih & Rapi: Menuju Halaman Khusus Tiket Shuttle)
                   if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -1040,84 +1131,50 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // Mobil Populer Section (Screen 3 Reference)
-                  if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Mobil Populer',
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              if (widget.onNavigateTab != null) {
-                                widget.onNavigateTab!(1);
-                              }
-                            },
-                            child: const Row(
-                              children: [
-                                Text(
-                                  'Lihat Semua',
-                                  style: TextStyle(
-                                    color: AppTheme.primaryLight,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(width: 2),
-                                Icon(Icons.chevron_right_rounded, color: AppTheme.primaryLight, size: 18),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: 210,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: featuredCars.length,
-                        itemBuilder: (ctx, idx) {
-                          final car = featuredCars[idx];
-                          return CarCard(
-                            car: car,
-                            isFeatured: true,
-                            onTap: () => _navigateToDetail(car),
-                            onBook: () => _openBooking(car),
-                          );
-                        },
-                      ),
-                    ),
                     const SizedBox(height: 18),
                   ],
 
-                  // Fleet Section Header
+                  // 6. Fleet Section Header & Category Chips (Katalog Armada Mobil)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          _selectedCategory == 'Semua'
-                              ? 'Semua Armada Tersedia (${filteredCars.length})'
-                              : 'Kategori: $_selectedCategory (${filteredCars.length})',
-                          style: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.3,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Pilihan Armada Mobil',
+                              style: TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _selectedCategory == 'Semua'
+                                  ? 'Menampilkan semua armada siap pakai'
+                                  : 'Menampilkan kategori $_selectedCategory',
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryLight.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${filteredCars.length} Mobil',
+                            style: const TextStyle(
+                              color: AppTheme.primaryLight,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
