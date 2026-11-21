@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip_rent/data/mock_database.dart';
 import 'package:trip_rent/models/shuttle_schedule.dart';
 import 'package:trip_rent/screens/shuttle_schedule_screen.dart';
+import 'package:trip_rent/screens/shuttle_booking_screen.dart';
+import 'package:trip_rent/screens/home_screen.dart';
 import 'package:trip_rent/widgets/shuttle_search_card.dart';
 
 final Uint8List _transparentPng = Uint8List.fromList([
@@ -153,6 +155,43 @@ void main() {
       expect(find.text('Padang (Pool Tunggul Hitam)'), findsOneWidget);
       expect(find.text('Bukittinggi (Pool Jam Gadang)'), findsOneWidget);
       expect(find.text('Pilih Kursi'), findsWidgets);
+    });
+
+    testWidgets('5. ShuttleBookingScreen displays dedicated booking page with search card and popular routes', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ShuttleBookingScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pesan Tiket Shuttle'), findsOneWidget);
+      expect(find.text('Shuttle Antar Kota Resmi'), findsOneWidget);
+      expect(find.byType(ShuttleSearchCard), findsOneWidget);
+      expect(find.text('Rute Shuttle Populer'), findsOneWidget);
+      expect(find.text('Keunggulan Shuttle TripRent'), findsOneWidget);
+    });
+
+    testWidgets('6. HomeScreen no longer displays bulky ShuttleSearchCard on Beranda directly', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Form pencarian tiket shuttle tidak boleh muncul langsung di beranda
+      expect(find.byType(ShuttleSearchCard), findsNothing);
+
+      // Beranda menampilkan banner tiket shuttle yang bersih dan modern
+      expect(find.text('Tiket Shuttle Antar Kota'), findsOneWidget);
+      expect(find.text('Pesan\nTiket'), findsOneWidget);
     });
   });
 }
