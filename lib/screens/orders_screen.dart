@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import '../widgets/shuttle_eticket_card.dart';
 import '../widgets/payment_checkout_dialog.dart';
+import '../widgets/qris_payment_sheet.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -81,6 +82,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
               label: const Text('Lihat E-Tiket'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          if (order.paymentStatus != 'Lunas')
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                if (order.paymentMethodType == 'QRIS' || order.bankPembayaran.contains('QRIS')) {
+                  showQrisPaymentDialog(context: context, order: order);
+                } else {
+                  showPaymentCheckoutDialog(context: context, order: order);
+                }
+              },
+              icon: Icon(
+                (order.paymentMethodType == 'QRIS' || order.bankPembayaran.contains('QRIS'))
+                    ? Icons.qr_code_scanner_rounded
+                    : Icons.payment_rounded,
+                size: 16,
+              ),
+              label: Text(
+                (order.paymentMethodType == 'QRIS' || order.bankPembayaran.contains('QRIS'))
+                    ? 'Buka QRIS & Validasi'
+                    : 'Bayar Sekarang',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.success,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -470,11 +497,27 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           ),
                                         ] else if (order.paymentStatus != 'Lunas') ...[
                                           ElevatedButton.icon(
-                                            onPressed: () => showPaymentCheckoutDialog(
-                                              context: context,
-                                              order: order,
+                                            onPressed: () {
+                                              if (order.paymentMethodType == 'QRIS' ||
+                                                  order.bankPembayaran.contains('QRIS')) {
+                                                showQrisPaymentDialog(
+                                                  context: context,
+                                                  order: order,
+                                                );
+                                              } else {
+                                                showPaymentCheckoutDialog(
+                                                  context: context,
+                                                  order: order,
+                                                );
+                                              }
+                                            },
+                                            icon: Icon(
+                                              (order.paymentMethodType == 'QRIS' ||
+                                                      order.bankPembayaran.contains('QRIS'))
+                                                  ? Icons.qr_code_scanner_rounded
+                                                  : Icons.payment_rounded,
+                                              size: 14,
                                             ),
-                                            icon: const Icon(Icons.payment_rounded, size: 14),
                                             label: const Text('Bayar Sekarang', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: AppTheme.success,

@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import 'payment_method_selector.dart';
 import 'shuttle_eticket_card.dart';
+import 'qris_payment_sheet.dart';
 
 /// Modal dialog untuk memilih metode pembayaran dan konfirmasi pembayaran pesanan
 void showPaymentCheckoutDialog({
@@ -48,6 +49,19 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
   bool _isProcessing = false;
 
   void _handleConfirmPayment() async {
+    if (_currentSelection.category == 'QRIS') {
+      Navigator.pop(context);
+      showQrisPaymentDialog(
+        context: context,
+        order: widget.order.copyWith(
+          bankPembayaran: 'QRIS (NMID: ID1020038491829)',
+          paymentMethodType: 'QRIS',
+        ),
+        onPaymentSuccess: widget.onPaymentSuccess,
+      );
+      return;
+    }
+
     setState(() => _isProcessing = true);
     await Future.delayed(const Duration(milliseconds: 600));
 
@@ -288,9 +302,11 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                             height: 20,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text(
-                            'Konfirmasi Bayar',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        : Text(
+                            _currentSelection.category == 'QRIS'
+                                ? 'Buka QRIS & Validasi'
+                                : 'Konfirmasi Bayar',
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                           ),
                   ),
                 ],

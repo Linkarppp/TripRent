@@ -7,6 +7,7 @@ import '../widgets/formatters.dart';
 import '../widgets/location_autocomplete_field.dart';
 import '../widgets/payment_method_selector.dart';
 import '../widgets/shuttle_eticket_card.dart';
+import '../widgets/qris_payment_sheet.dart';
 import 'shuttle_schedule_screen.dart';
 
 class TicketBookingSheet extends StatefulWidget {
@@ -256,12 +257,32 @@ class _TicketBookingSheetState extends State<TicketBookingSheet> {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        TripRentStore.instance.verifyPayment(order.kodeOrders, 'Lunas');
-                        final lunasOrder = order.copyWith(paymentStatus: 'Lunas');
-                        showShuttleETicketModal(context, lunasOrder);
+                        if (order.paymentMethodType == 'QRIS' ||
+                            order.bankPembayaran.contains('QRIS')) {
+                          showQrisPaymentDialog(
+                            context: context,
+                            order: order,
+                          );
+                        } else {
+                          TripRentStore.instance.verifyPayment(order.kodeOrders, 'Lunas');
+                          final lunasOrder = order.copyWith(paymentStatus: 'Lunas');
+                          showShuttleETicketModal(context, lunasOrder);
+                        }
                       },
-                      icon: const Icon(Icons.confirmation_num_rounded, size: 16),
-                      label: const Text('Buka E-Tiket', style: TextStyle(fontWeight: FontWeight.bold)),
+                      icon: Icon(
+                        (order.paymentMethodType == 'QRIS' ||
+                                order.bankPembayaran.contains('QRIS'))
+                            ? Icons.qr_code_scanner_rounded
+                            : Icons.confirmation_num_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        (order.paymentMethodType == 'QRIS' ||
+                                order.bankPembayaran.contains('QRIS'))
+                            ? 'Buka QRIS & Validasi'
+                            : 'Buka E-Tiket',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.success,
                         foregroundColor: Colors.white,

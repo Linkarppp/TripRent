@@ -7,8 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip_rent/data/mock_database.dart';
 import 'package:trip_rent/models/order.dart';
 import 'package:trip_rent/screens/orders_screen.dart';
+import 'package:trip_rent/screens/admin_screen.dart';
 import 'package:trip_rent/widgets/payment_method_selector.dart';
 import 'package:trip_rent/widgets/payment_checkout_dialog.dart';
+import 'package:trip_rent/widgets/qris_payment_sheet.dart';
 import 'package:trip_rent/widgets/shuttle_eticket_card.dart';
 import 'package:trip_rent/widgets/ticket_qr_code.dart';
 
@@ -276,6 +278,150 @@ void main() {
 
       // Setelah berhasil dikonfirmasi lunas, E-Tiket otomatis tampil
       expect(find.byType(ShuttleETicketSheet), findsOneWidget);
+    });
+  });
+
+  group('4. Fitur Tampilan QRIS & Simulasi Validasi Pembayaran oleh Admin', () {
+    testWidgets('PaymentMethodSelector menampilkan QR Code visual dan info simulasi saat QRIS dipilih', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PaymentMethodSelector(
+                onSelectionChanged: (_) {},
+                initialSelection: const PaymentSelection(
+                  category: 'QRIS',
+                  channel: 'QRIS',
+                  accountNumber: 'ID1020038491829',
+                  accountHolder: 'PT TRIPRENT NUSANTARA',
+                  instructions: 'Scan QRIS untuk menyelesaikan pesanan Anda.',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('QRIS Standar Pembayaran Nasional'), findsWidgets);
+      expect(find.text('PT TRIPRENT NUSANTARA'), findsWidgets);
+      expect(find.text('NMID: ID1020038491829'), findsWidgets);
+      expect(find.byType(TicketQrCodeWidget), findsOneWidget);
+      expect(find.textContaining('tanpa perlu transfer uang sungguhan'), findsOneWidget);
+    });
+
+    testWidgets('QrisPaymentSheet memunculkan QR Code visual dan tombol validasi admin yang melunasi pesanan', (tester) async {
+      final qrisOrder = RentalOrder(
+        id: 998,
+        kodeOrders: 'SHU-QRIS-998',
+        namaPemesan: 'Rudi Tabuti',
+        email: 'user@triprent.com',
+        noTelpon: '0812-9999-8888',
+        keterangan: 'Shuttle Padang → Bukittinggi | Kursi: [2A] | Jam: 09:00 WIB',
+        jemput: 'Padang (Pool Tunggul Hitam)',
+        tujuan: 'Bukittinggi (Pool Jam Gadang)',
+        status: 'Pending',
+        waktu: DateTime.now(),
+        car: TripRentStore.instance.cars.first,
+        pakaiSopir: true,
+        dariTanggal: DateTime.now(),
+        sampaiTanggal: DateTime.now(),
+        sewaPerhari: 120000,
+        totalHari: 1,
+        totalHarga: 120000,
+        bankPembayaran: 'QRIS (NMID: ID1020038491829)',
+        isTicket: true,
+        ticketTitle: 'Padang → Bukittinggi',
+        driverTaskStatus: 'Menunggu Konfirmasi',
+        paymentStatus: 'Menunggu Verifikasi',
+        passengerCount: 1,
+        seatNumbers: 'Kursi 2A',
+        paymentMethodType: 'QRIS',
+        departureTime: '09:00 WIB',
+      );
+
+      TripRentStore.instance.addOrder(qrisOrder);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: QrisPaymentSheet(order: qrisOrder),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verifikasi Tampilan QR Code dan Detail Merchant
+      expect(find.text('PT TRIPRENT NUSANTARA'), findsOneWidget);
+      expect(find.text('NMID: ID1020038491829'), findsOneWidget);
+      expect(find.byType(TicketQrCodeWidget), findsOneWidget);
+      expect(find.text('Simulasi Pembayaran QRIS'), findsOneWidget);
+      expect(find.text('Validasi Pembayaran oleh Admin (Sukses)'), findsOneWidget);
+
+      // Klik tombol validasi admin
+      await tester.tap(find.text('Validasi Pembayaran oleh Admin (Sukses)'));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      // Periksa status pembayaran di database berubah menjadi Lunas
+      final updated = TripRentStore.instance.orders.firstWhere((o) => o.kodeOrders == 'SHU-QRIS-998');
+      expect(updated.paymentStatus, equals('Lunas'));
+    });
+
+    testWidgets('AdminScreen memungkinkan admin memvalidasi pesanan yang belum lunas secara langsung', (tester) async {
+      final loginRes = TripRentStore.instance.login(
+        identifier: 'admin@triprent.com',
+        password: 'admin123',
+      );
+      expect(loginRes.success, isTrue);
+
+      final pendingOrder = RentalOrder(
+        id: 999,
+        kodeOrders: 'TRX-ADMIN-VAL-999',
+        namaPemesan: 'Customer Test',
+        email: 'customer@test.com',
+        noTelpon: '0812-1111-2222',
+        keterangan: 'Sewa Avanza Lepas Kunci',
+        jemput: 'Kantor TripRent',
+        tujuan: 'Kota Padang',
+        status: 'Pending',
+        waktu: DateTime.now(),
+        car: TripRentStore.instance.cars.first,
+        pakaiSopir: false,
+        dariTanggal: DateTime.now(),
+        sampaiTanggal: DateTime.now().add(const Duration(days: 1)),
+        sewaPerhari: 350000,
+        totalHari: 1,
+        totalHarga: 350000,
+        bankPembayaran: 'QRIS',
+        isTicket: false,
+        paymentStatus: 'Menunggu Verifikasi',
+        paymentMethodType: 'QRIS',
+      );
+
+      TripRentStore.instance.addOrder(pendingOrder);
+
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AdminScreen(initialTabIndex: 4),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tombol Validasi Lunas (Admin) harus tersedia untuk pesanan yang belum lunas
+      expect(find.text('Validasi Lunas (Admin)'), findsWidgets);
+
+      // Tekan tombol validasi admin
+      await tester.tap(find.text('Validasi Lunas (Admin)').first);
+      await tester.pumpAndSettle();
+
+      // Status pesanan berubah menjadi Lunas
+      final verified = TripRentStore.instance.orders.firstWhere((o) => o.kodeOrders == 'TRX-ADMIN-VAL-999');
+      expect(verified.paymentStatus, equals('Lunas'));
     });
   });
 }
