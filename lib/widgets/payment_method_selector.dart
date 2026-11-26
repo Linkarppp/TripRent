@@ -524,27 +524,6 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: AppTheme.textMuted, height: 1.3),
             ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.25)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline_rounded, color: Color(0xFF0284C7), size: 14),
-                  SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Mode Simulasi: Pembayaran QRIS dapat divalidasi langsung oleh Admin tanpa perlu transfer uang sungguhan.',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF0284C7), fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       );

@@ -307,7 +307,8 @@ void main() {
       expect(find.text('PT TRIPRENT NUSANTARA'), findsWidgets);
       expect(find.text('NMID: ID1020038491829'), findsWidgets);
       expect(find.byType(TicketQrCodeWidget), findsOneWidget);
-      expect(find.textContaining('tanpa perlu transfer uang sungguhan'), findsOneWidget);
+      expect(find.textContaining('Dapat dipindai dari BCA Mobile'), findsOneWidget);
+      expect(find.textContaining('tanpa perlu transfer uang sungguhan'), findsNothing);
     });
 
     testWidgets('QrisPaymentSheet memunculkan QR Code visual dan tombol validasi admin yang melunasi pesanan', (tester) async {
