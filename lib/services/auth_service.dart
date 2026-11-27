@@ -1,6 +1,49 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/user.dart';
+
+class AppUser {
+  final String username;
+  final String password;
+  final String namaLengkap;
+  final String email;
+  final String noTelp;
+  final String foto;
+  final String level;
+  final String blokir;
+
+  const AppUser({
+    required this.username,
+    required this.password,
+    required this.namaLengkap,
+    required this.email,
+    required this.noTelp,
+    this.foto = '',
+    this.level = 'user',
+    this.blokir = 'N',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'username': username,
+    'password': password,
+    'namaLengkap': namaLengkap,
+    'email': email,
+    'noTelp': noTelp,
+    'foto': foto,
+    'level': level,
+    'blokir': blokir,
+  };
+
+  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
+    username: json['username'] as String? ?? '',
+    password: json['password'] as String? ?? '',
+    namaLengkap: json['namaLengkap'] as String? ?? '',
+    email: json['email'] as String? ?? '',
+    noTelp: json['noTelp'] as String? ?? '',
+    foto: json['foto'] as String? ?? '',
+    level: json['level'] as String? ?? 'user',
+    blokir: json['blokir'] as String? ?? 'N',
+  );
+}
 
 class AuthService {
   static const String _usersKey = 'triprent_users';

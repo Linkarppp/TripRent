@@ -5,13 +5,6 @@ import '../admin_screen.dart';
 import '../profile_screen.dart';
 import '../login_screen.dart';
 
-/// AdminDashboard: Dashboard utama khusus role Admin TripRent
-/// Memiliki Bottom Navigation Bar dengan 5 menu:
-/// 1. Dashboard (Statistik, Omset, Aksi Cepat)
-/// 2. Armada (Manajemen Data Mobil)
-/// 3. Pesanan (Manajemen Data Pesanan & Penugasan Supir)
-/// 4. Supir (Manajemen Data Sopir & Akun)
-/// 5. Profil (Profil Akun Admin & Pengaturan)
 class AdminDashboard extends StatefulWidget {
   final bool bypassAuthForTesting;
   final VoidCallback? onLogout;

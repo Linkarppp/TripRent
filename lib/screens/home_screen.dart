@@ -1274,11 +1274,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
 
                   // Category Selector Chips directly above the Fleet Cars
                   Padding(
