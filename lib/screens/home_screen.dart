@@ -10,9 +10,9 @@ import '../widgets/whatsapp_helper.dart';
 import 'car_detail_screen.dart';
 import 'booking_sheet.dart';
 import 'shuttle_schedule_screen.dart';
+import 'shuttle_booking_screen.dart';
 import 'fleet_screen.dart';
 import 'login_screen.dart';
-import '../widgets/shuttle_search_card.dart';
 
 class HomeScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -74,9 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => ShuttleScheduleScreen(
-            initialDate: DateTime.now().add(const Duration(days: 1)),
-          ),
+          builder: (_) => const ShuttleBookingScreen(),
         ),
       );
     }
@@ -604,31 +602,24 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 58,
-                height: 58,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: AppTheme.surfaceLight,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppTheme.cardBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
                 child: Icon(
                   icon,
                   color: AppTheme.primaryLight,
-                  size: 26,
+                  size: 24,
                 ),
               ),
               const SizedBox(height: 6),
@@ -688,23 +679,40 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'TripRent Luxury',
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
-                                ),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryLight.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      color: AppTheme.primaryLight,
+                                      size: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'TripRent Luxury',
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
                               Text(
                                 isLoggedIn
                                     ? 'Halo, ${currentUser.namaLengkap.split(' ').first} 👋'
                                     : 'Selamat Datang 👋',
                                 style: const TextStyle(
                                   color: AppTheme.textPrimary,
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -713,7 +721,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 'Sewa mobil dengan mudah dan harga terbaik!',
                                 style: TextStyle(
                                   color: AppTheme.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                 ),
                               ),
                             ],
@@ -782,9 +790,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Search Bar with modern rounded look (Screen 3 Reference)
+                  // 1. Search Bar with modern rounded look
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppTheme.cardColor,
@@ -816,60 +824,156 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // 4 Quick Service Actions (Screen 3 Reference)
+                  // 2. 4 Quick Service Actions inside clean elevated card (Menu Layanan Utama)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildQuickActionItem(
-                          icon: Icons.directions_car_filled_rounded,
-                          label: 'Sewa Mobil',
-                          onTap: () {
-                            if (widget.onNavigateTab != null) {
-                              widget.onNavigateTab!(1);
-                            } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const FleetScreen()),
-                              );
-                            }
-                          },
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.shield_outlined,
-                          label: 'Rental\nJangka Panjang',
-                          onTap: _showLongTermRentalDialog,
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.airport_shuttle_rounded,
-                          label: 'Tiket\nShuttle',
-                          onTap: () => _openTicketBooking(),
-                        ),
-                        _buildQuickActionItem(
-                          icon: Icons.headset_mic_rounded,
-                          label: 'Bantuan',
-                          onTap: _showHelpBottomSheet,
-                        ),
-                      ],
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.cardBorder),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildQuickActionItem(
+                            icon: Icons.directions_car_filled_rounded,
+                            label: 'Sewa Mobil',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const FleetScreen()),
+                                );
+                              }
+                            },
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.airport_shuttle_rounded,
+                            label: 'Tiket\nShuttle',
+                            onTap: () => _openTicketBooking(),
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.shield_outlined,
+                            label: 'Rental\nJangka Panjang',
+                            onTap: _showLongTermRentalDialog,
+                          ),
+                          _buildQuickActionItem(
+                            icon: Icons.headset_mic_rounded,
+                            label: 'Bantuan',
+                            onTap: _showHelpBottomSheet,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 
-                  // Mobil Populer Section (Screen 3 Reference)
+                  // 3. Promotional Hero Card (Welcome Banner)
+                  if (_searchQuery.isEmpty)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0284C7), Color(0xFF0F172A)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: AppTheme.floatShadow,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Perjalanan Lebih Nyaman\nBersama TripRent',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.25,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    if (widget.onNavigateTab != null) {
+                                      widget.onNavigateTab!(1);
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: AppTheme.primary,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Sewa Sekarang',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Icon(Icons.arrow_forward_rounded, size: 14),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.network(
+                              'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=300&q=80',
+                              width: 110,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Icon(Icons.directions_car, color: Colors.white, size: 48),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // 4. Mobil Populer Section (Featured Cars Horizontal Carousel)
                   if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Mobil Populer',
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.3,
-                            ),
+                          const Row(
+                            children: [
+                              Text(
+                                'Mobil Populer',
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 20),
+                            ],
                           ),
                           GestureDetector(
                             onTap: () {
@@ -912,12 +1016,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                   ],
 
                   // Promotional Hero Card (Screen 3 Reference: "Perjalanan lebih nyaman bersama TripRent")
                   Container(
-                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
@@ -1009,7 +1113,174 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Category Selector Chips
+                  // 5. Travel Ticket Banner (Bersih & Rapi: Menuju Halaman Khusus Tiket Shuttle)
+                  if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryLight.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppTheme.primaryLight.withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.airport_shuttle_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Text(
+                                        'Tiket Shuttle Antar Kota',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981).withValues(alpha: 0.25),
+                                          borderRadius: BorderRadius.circular(5),
+                                        ),
+                                        child: const Text(
+                                          'RESMI',
+                                          style: TextStyle(
+                                            color: Color(0xFF34D399),
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  const Text(
+                                    'Pesan tiket point-to-point dengan jadwal harian & pool resmi.',
+                                    style: TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 11,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: () => _openTicketBooking(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryLight,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: const Text(
+                                'Pesan\nTiket',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+
+                  // 6. Fleet Section Header & Category Chips (Katalog Armada Mobil)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Pilihan Armada Mobil',
+                              style: TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _selectedCategory == 'Semua'
+                                  ? 'Menampilkan semua armada siap pakai'
+                                  : 'Menampilkan kategori $_selectedCategory',
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryLight.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${filteredCars.length} Mobil',
+                            style: const TextStyle(
+                              color: AppTheme.primaryLight,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Category Selector Chips directly above the Fleet Cars
                   Padding(
                     padding: const EdgeInsets.only(top: 2, bottom: 14),
                     child: SizedBox(
@@ -1062,161 +1333,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-
-                  // Travel Ticket Booking Section (Kruzz & Arnes Shuttle in Real Life Reference)
-                  if (_searchQuery.isEmpty && _selectedCategory == 'Semua') ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      child: ShuttleSearchCard(),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Rute Shuttle Populer',
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Pilih langsung rute keberangkatan favorit',
-                                style: TextStyle(color: AppTheme.textMuted, fontSize: 11),
-                              ),
-                            ],
-                          ),
-                          TextButton(
-                            onPressed: () => _openTicketBooking(),
-                            child: const Text(
-                              'Lihat Semua',
-                              style: TextStyle(
-                                color: AppTheme.primaryLight,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: TripRentStore.instance.tickets.length,
-                        itemBuilder: (ctx, idx) {
-                          final ticket = TripRentStore.instance.tickets[idx];
-                          return Container(
-                            width: 250,
-                            margin: const EdgeInsets.only(right: 12),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.cardColor,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppTheme.cardBorder),
-                              boxShadow: AppTheme.cardShadow,
-                            ),
-                            child: InkWell(
-                              onTap: () => _openTicketBooking(ticket: ticket),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: AppTheme.surfaceLight,
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            ticket.category,
-                                            style: const TextStyle(
-                                              color: AppTheme.primaryLight,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        Formatters.rupiah(ticket.price),
-                                        style: const TextStyle(
-                                          color: AppTheme.textPrimary,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${ticket.origin} ➔ ${ticket.destination}',
-                                        style: const TextStyle(
-                                          color: AppTheme.textPrimary,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        ticket.vehicleName,
-                                        style: const TextStyle(color: AppTheme.textMuted, fontSize: 10.5),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  // Fleet Section Header
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _selectedCategory == 'Semua'
-                              ? 'Semua Armada Tersedia (${filteredCars.length})'
-                              : 'Kategori: $_selectedCategory (${filteredCars.length})',
-                          style: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Car list
                   if (filteredCars.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(40),

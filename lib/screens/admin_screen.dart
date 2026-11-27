@@ -1937,6 +1937,44 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                   color: order.paymentStatus == 'Lunas' ? AppTheme.success : AppTheme.warning,
                 ),
               ),
+              if (order.paymentStatus != 'Lunas') ...[
+                const Spacer(),
+                InkWell(
+                  onTap: () {
+                    TripRentStore.instance.verifyPayment(order.kodeOrders, 'Lunas');
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Pembayaran order "${order.kodeOrders}" berhasil divalidasi LUNAS oleh Admin.'),
+                        backgroundColor: AppTheme.success,
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.success.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.success.withValues(alpha: 0.4)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_rounded, size: 13, color: AppTheme.success),
+                        SizedBox(width: 4),
+                        Text(
+                          'Validasi Lunas (Admin)',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.success,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
