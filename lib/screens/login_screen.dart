@@ -7,8 +7,13 @@ import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? promptMessage;
+  final bool returnOnSuccess;
 
-  const LoginScreen({super.key, this.promptMessage});
+  const LoginScreen({
+    super.key,
+    this.promptMessage,
+    this.returnOnSuccess = false,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -37,7 +42,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _errorMessage = null;
     });
 
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 250));
+    await TripRentStore.instance.ensureLoaded();
 
     final result = TripRentStore.instance.login(
       identifier: _identifierController.text.trim(),
@@ -58,12 +64,16 @@ class _LoginScreenState extends State<LoginScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      // Navigate to AuthGate which will route based on role
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-        (route) => false,
-      );
+      if (widget.returnOnSuccess && (result.user?.isUser ?? false) && Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        // Navigate to AuthGate which will route based on role
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const AuthGate()),
+          (route) => false,
+        );
+      }
     } else {
       setState(() {
         _errorMessage = result.message;
@@ -77,16 +87,22 @@ class _LoginScreenState extends State<LoginScreen> {
       MaterialPageRoute(
         builder: (_) => RegisterScreen(
           promptMessage: widget.promptMessage,
+          openedFromLogin: true,
         ),
       ),
     );
 
     if (registered == true && mounted) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-        (route) => false,
-      );
+      final user = TripRentStore.instance.currentUser;
+      if (widget.returnOnSuccess && (user?.isUser ?? false) && Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const AuthGate()),
+          (route) => false,
+        );
+      }
     }
   }
 
@@ -255,9 +271,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                  // Input Email / Username
+                  // Input Email / Username / No. HP
                   const Text(
-                    'Email atau No. HP',
+                    'Email, Username, atau No. HP',
                     style: TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 12.5,
@@ -269,9 +285,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _identifierController,
                     style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: 'email@domain.com atau username',
+                      hintText: 'email@domain.com, username, atau 08xx',
                       hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
-                      prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppTheme.primaryLight, size: 20),
+                      prefixIcon: const Icon(Icons.person_outline_rounded, color: AppTheme.primaryLight, size: 20),
                       filled: true,
                       fillColor: AppTheme.cardColor,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

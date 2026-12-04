@@ -84,6 +84,8 @@ class ApiService {
     required String email,
     required String noTelp,
     required String password,
+    String? username,
+    String? noSim,
     String role = 'user',
   }) async {
     try {
@@ -98,6 +100,8 @@ class ApiService {
         'email': email,
         'noTelp': noTelp,
         'password': password,
+        'username': ?username,
+        'noSim': ?noSim,
         'role': role,
       }));
       final response = await request.close();
@@ -118,6 +122,8 @@ class ApiService {
         email: email,
         noTelp: noTelp,
         password: password,
+        username: username,
+        noSim: noSim,
         role: role,
       );
     }

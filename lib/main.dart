@@ -6,8 +6,9 @@ import 'screens/user/user_dashboard.dart';
 import 'screens/driver/driver_dashboard.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await TripRentStore.instance.ensureLoaded();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

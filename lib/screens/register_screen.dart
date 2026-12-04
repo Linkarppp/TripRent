@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import '../data/mock_database.dart';
 import '../main.dart';
 import '../theme/app_theme.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? promptMessage;
+  final bool openedFromLogin;
 
-  const RegisterScreen({super.key, this.promptMessage});
+  const RegisterScreen({
+    super.key,
+    this.promptMessage,
+    this.openedFromLogin = false,
+  });
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -15,11 +21,14 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _simController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  String _selectedRole = 'user';
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _isLoading = false;
@@ -28,11 +37,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _simController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _goToLogin() {
+    if (widget.openedFromLogin) {
+      Navigator.pop(context, false);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LoginScreen(promptMessage: widget.promptMessage),
+        ),
+      );
+    }
   }
 
   void _submitRegister() async {
@@ -51,13 +75,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    await Future.delayed(const Duration(milliseconds: 350));
+    await Future.delayed(const Duration(milliseconds: 250));
+    await TripRentStore.instance.ensureLoaded();
 
     final result = TripRentStore.instance.register(
       namaLengkap: _nameController.text,
+      username: _usernameController.text.trim().isNotEmpty
+          ? _usernameController.text.trim()
+          : null,
       email: _emailController.text,
       noTelp: _phoneController.text,
+      noSim: _selectedRole == 'driver' ? _simController.text : null,
       password: _passwordController.text,
+      role: _selectedRole,
     );
 
     if (!mounted) return;
@@ -72,16 +102,65 @@ class _RegisterScreenState extends State<RegisterScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-        (route) => false,
-      );
+      if (widget.openedFromLogin) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const AuthGate()),
+          (route) => false,
+        );
+      }
     } else {
       setState(() {
         _errorMessage = result.message;
       });
     }
+  }
+
+  Widget _buildRoleChip({
+    required String roleValue,
+    required String label,
+    required IconData icon,
+  }) {
+    final isSelected = _selectedRole == roleValue;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedRole = roleValue),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primary : AppTheme.cardColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? AppTheme.primaryLight : AppTheme.cardBorder,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: isSelected ? Colors.white : AppTheme.primaryLight,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -124,13 +203,98 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Lengkapi data diri Anda untuk kemudahan sewa mobil dan pesan tiket.',
+                    'Daftarkan akun Anda sendiri dan pilih peran sesuai kebutuhan.',
                     style: TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 13,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
+
+                  // Segmented Switch [ Masuk ke TripRent | Daftar ]
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceLight,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppTheme.cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _goToLogin,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: const Center(
+                                child: Text(
+                                  'Masuk ke TripRent',
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primary,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Daftar',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Pilih Jenis Akun (Role)
+                  const Text(
+                    'Daftar Sebagai',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _buildRoleChip(
+                        roleValue: 'user',
+                        label: 'Pelanggan',
+                        icon: Icons.person_outline_rounded,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildRoleChip(
+                        roleValue: 'driver',
+                        label: 'Supir',
+                        icon: Icons.drive_eta_outlined,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildRoleChip(
+                        roleValue: 'admin',
+                        label: 'Admin',
+                        icon: Icons.admin_panel_settings_outlined,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
 
                   // Error message if any
                   if (_errorMessage != null)
@@ -170,7 +334,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _nameController,
                     style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: 'Misal: Robby Prihandaya',
+                      hintText: 'Masukkan nama lengkap Anda',
                       hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
                       prefixIcon: const Icon(Icons.person_outline_rounded, color: AppTheme.primaryLight, size: 20),
                       filled: true,
@@ -192,6 +356,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
                         return 'Nama lengkap tidak boleh kosong';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Username (Opsional, untuk login mudah)
+                  const Text(
+                    'Username (Opsional)',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _usernameController,
+                    style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'contoh: budi_santoso',
+                      hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
+                      prefixIcon: const Icon(Icons.alternate_email_rounded, color: AppTheme.primaryLight, size: 20),
+                      filled: true,
+                      fillColor: AppTheme.cardColor,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppTheme.cardBorder),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppTheme.cardBorder),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppTheme.primaryLight, width: 1.5),
+                      ),
+                    ),
+                    validator: (val) {
+                      if (val != null && val.trim().isNotEmpty) {
+                        final cleaned = val.trim();
+                        if (cleaned.contains(' ')) {
+                          return 'Username tidak boleh mengandung spasi';
+                        }
+                        if (cleaned.length < 3) {
+                          return 'Username minimal 3 karakter';
+                        }
                       }
                       return null;
                     },
@@ -289,6 +501,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
+
+                  if (_selectedRole == 'driver') ...[
+                    const Text(
+                      'Nomor / Jenis SIM (Opsional)',
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _simController,
+                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Misal: SIM A & B1 Umum',
+                        hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
+                        prefixIcon: const Icon(Icons.badge_outlined, color: AppTheme.primaryLight, size: 20),
+                        filled: true,
+                        fillColor: AppTheme.cardColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.cardBorder),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.cardBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryLight, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Password
                   const Text(
@@ -429,7 +678,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
                       ),
                       GestureDetector(
-                        onTap: () => Navigator.pop(context),
+                        onTap: _goToLogin,
                         child: const Text(
                           'Masuk di sini',
                           style: TextStyle(

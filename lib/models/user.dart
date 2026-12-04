@@ -27,9 +27,7 @@ class User {
 
   bool get isAdmin =>
       role.toLowerCase() == 'admin' ||
-      level.toLowerCase().contains('admin') ||
-      username.toLowerCase() == 'admin' ||
-      email.toLowerCase().contains('admin');
+      (role.isEmpty && level.toLowerCase().contains('admin'));
 
   bool get isDriver =>
       role.toLowerCase() == 'driver' ||

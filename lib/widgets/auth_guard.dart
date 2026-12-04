@@ -14,7 +14,10 @@ class AuthGuard {
     final success = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => LoginScreen(promptMessage: message),
+        builder: (_) => LoginScreen(
+          promptMessage: message,
+          returnOnSuccess: true,
+        ),
       ),
     );
 

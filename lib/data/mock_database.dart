@@ -18,6 +18,15 @@ class TripRentStore extends ChangeNotifier {
 
   factory TripRentStore() => instance;
 
+  bool _hasLoadedFromStorage = false;
+  Future<void> ensureLoaded() async {
+    if (_hasLoadedFromStorage) return;
+    await _loadFromStorage().timeout(
+      const Duration(milliseconds: 500),
+      onTimeout: () {},
+    );
+  }
+
   late List<Car> _cars;
   late List<Driver> _drivers;
   late List<RentalOrder> _orders;
@@ -650,13 +659,27 @@ class TripRentStore extends ChangeNotifier {
   Future<void> _loadFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final driversJson = prefs.getString('triprent_registered_drivers');
+      if (driversJson != null && driversJson.isNotEmpty) {
+        final List<dynamic> driverList = jsonDecode(driversJson);
+        for (final item in driverList.reversed) {
+          final d = Driver.fromJson(Map<String, dynamic>.from(item));
+          final idx = _drivers.indexWhere((existing) => existing.id == d.id);
+          if (idx == -1) {
+            _drivers.insert(0, d);
+          } else {
+            _drivers[idx] = d;
+          }
+        }
+      }
       final usersJson = prefs.getString('triprent_registered_users');
       if (usersJson != null && usersJson.isNotEmpty) {
         final List<dynamic> list = jsonDecode(usersJson);
-        for (final item in list) {
+        for (final item in list.reversed) {
           final u = User.fromJson(Map<String, dynamic>.from(item));
-          final idx = _users.indexWhere(
-              (existing) => existing.email.toLowerCase() == u.email.toLowerCase());
+          final idx = _users.indexWhere((existing) =>
+              existing.id == u.id ||
+              existing.email.toLowerCase() == u.email.toLowerCase());
           if (idx == -1) {
             _users.insert(0, u);
           } else {
@@ -665,14 +688,16 @@ class TripRentStore extends ChangeNotifier {
         }
       }
       final currentUserId = prefs.getString('triprent_current_user_id');
-      if (currentUserId != null) {
+      if (_currentUser == null && currentUserId != null) {
         final found = _users.where((u) => u.id == currentUserId);
         if (found.isNotEmpty) {
           _currentUser = found.first;
         }
       }
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {} finally {
+      _hasLoadedFromStorage = true;
+    }
   }
 
   Future<void> _saveUsersToStorage() async {
@@ -680,6 +705,8 @@ class TripRentStore extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final usersData = _users.map((u) => u.toJson()).toList();
       await prefs.setString('triprent_registered_users', jsonEncode(usersData));
+      final driversData = _drivers.map((d) => d.toJson()).toList();
+      await prefs.setString('triprent_registered_drivers', jsonEncode(driversData));
       if (_currentUser != null) {
         await prefs.setString('triprent_current_user_id', _currentUser!.id);
       } else {
@@ -688,20 +715,48 @@ class TripRentStore extends ChangeNotifier {
     } catch (_) {}
   }
 
+  String _normalizeDigits(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+
+  String _generateUniqueUsername(String base) {
+    final cleaned = base.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9._-]'), '');
+    final prefix = cleaned.isEmpty ? 'user' : cleaned;
+    var candidate = prefix;
+    var counter = 1;
+    while (_users.any((u) => u.username.toLowerCase() == candidate)) {
+      candidate = '${prefix}_$counter';
+      counter++;
+    }
+    return candidate;
+  }
+
   // --- AUTENTIKASI & ROLE ---
   ({bool success, String message, User? user}) login({
     required String identifier,
     required String password,
   }) {
     final cleanId = identifier.trim().toLowerCase();
+    final cleanIdDigits = _normalizeDigits(cleanId);
     final cleanPass = password.trim();
 
+    if (cleanId.isEmpty || cleanPass.isEmpty) {
+      return (
+        success: false,
+        message: 'Email/username dan kata sandi wajib diisi.',
+        user: null,
+      );
+    }
+
     try {
-      final user = _users.firstWhere((u) =>
-          u.email.toLowerCase() == cleanId ||
-          u.username.toLowerCase() == cleanId ||
-          u.noTelp.replaceAll(RegExp(r'[^0-9]'), '') ==
-              cleanId.replaceAll(RegExp(r'[^0-9]'), ''));
+      final user = _users.firstWhere((u) {
+        final emailMatch = u.email.toLowerCase() == cleanId;
+        final usernameMatch =
+            u.username.isNotEmpty && u.username.toLowerCase() == cleanId;
+        final phoneDigits = _normalizeDigits(u.noTelp);
+        final phoneMatch = cleanIdDigits.isNotEmpty &&
+            phoneDigits.isNotEmpty &&
+            phoneDigits == cleanIdDigits;
+        return emailMatch || usernameMatch || phoneMatch;
+      });
 
       if (!user.isAktif) {
         return (
@@ -730,7 +785,7 @@ class TripRentStore extends ChangeNotifier {
     } catch (_) {
       return (
         success: false,
-        message: 'Akun dengan email atau username tersebut tidak ditemukan.',
+        message: 'Akun dengan email, username, atau nomor HP tersebut tidak ditemukan.',
         user: null,
       );
     }
@@ -741,20 +796,44 @@ class TripRentStore extends ChangeNotifier {
     required String email,
     required String noTelp,
     required String password,
+    String? username,
+    String? noSim,
     String role = 'user',
   }) {
     final cleanEmail = email.trim().toLowerCase();
     final cleanPhone = noTelp.trim();
+    final cleanPhoneDigits = _normalizeDigits(cleanPhone);
     final cleanName = namaLengkap.trim();
     final cleanPass = password.trim();
+    final cleanRole = ['user', 'driver', 'admin'].contains(role.toLowerCase())
+        ? role.toLowerCase()
+        : 'user';
 
     if (cleanName.isEmpty || cleanEmail.isEmpty || cleanPass.isEmpty) {
       return (success: false, message: 'Semua kolom wajib diisi.');
     }
 
-    final exists = _users.any((u) =>
-        u.email.toLowerCase() == cleanEmail ||
-        (cleanPhone.isNotEmpty && u.noTelp == cleanPhone));
+    final explicitUsername = username?.trim().toLowerCase() ?? '';
+    if (explicitUsername.isNotEmpty) {
+      final usernameTaken = _users.any(
+        (u) => u.username.toLowerCase() == explicitUsername,
+      );
+      if (usernameTaken) {
+        return (
+          success: false,
+          message: 'Username "$explicitUsername" sudah digunakan. Silakan pilih username lain.',
+        );
+      }
+    }
+
+    final exists = _users.any((u) {
+      final emailMatch = u.email.toLowerCase() == cleanEmail;
+      final existingDigits = _normalizeDigits(u.noTelp);
+      final phoneMatch = cleanPhoneDigits.isNotEmpty &&
+          existingDigits.isNotEmpty &&
+          existingDigits == cleanPhoneDigits;
+      return emailMatch || phoneMatch;
+    });
 
     if (exists) {
       return (
@@ -763,17 +842,58 @@ class TripRentStore extends ChangeNotifier {
       );
     }
 
+    final newUserId = 'usr-${DateTime.now().millisecondsSinceEpoch}';
+    final finalUsername = explicitUsername.isNotEmpty
+        ? explicitUsername
+        : _generateUniqueUsername(cleanEmail.split('@').first);
+
+    int? newDriverId;
+    if (cleanRole == 'driver') {
+      newDriverId = _drivers.isEmpty
+          ? 1
+          : _drivers.map((d) => d.id).reduce((a, b) => a > b ? a : b) + 1;
+      final newDriver = Driver(
+        id: newDriverId,
+        nama: cleanName,
+        jenisKelamin: 'Laki-laki',
+        tempatLahir: 'Indonesia',
+        tanggalLahir: '1995-01-01',
+        alamat: 'Mitra Pengemudi TripRent',
+        keterangan: 'Mitra pengemudi resmi terdaftar melalui aplikasi TripRent.',
+        foto:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+        rating: 5.0,
+        totalPerjalanan: 0,
+        tersedia: true,
+        statusKetersediaan: 'Tersedia',
+        noHp: cleanPhone,
+        noSim: (noSim != null && noSim.trim().isNotEmpty)
+            ? noSim.trim()
+            : 'SIM A & B1 Umum',
+        userId: newUserId,
+        isAktif: true,
+      );
+      _drivers.insert(0, newDriver);
+    }
+
+    final levelLabel = switch (cleanRole) {
+      'admin' => 'Administrator',
+      'driver' => 'Mitra Supir',
+      _ => 'Member Baru',
+    };
+
     final newUser = User(
-      id: 'usr-${DateTime.now().millisecondsSinceEpoch}',
-      username: cleanEmail.split('@').first,
+      id: newUserId,
+      username: finalUsername,
       email: cleanEmail,
       namaLengkap: cleanName,
       noTelp: cleanPhone,
       password: cleanPass,
       foto:
           'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-      level: 'Member Baru',
-      role: role,
+      level: levelLabel,
+      role: cleanRole,
+      driverId: newDriverId,
       status: 'aktif',
     );
 
@@ -886,8 +1006,8 @@ class TripRentStore extends ChangeNotifier {
         status: 'aktif',
       );
       _users.insert(0, driverUser);
-      _saveUsersToStorage();
     }
+    _saveUsersToStorage();
     notifyListeners();
   }
 
@@ -904,6 +1024,7 @@ class TripRentStore extends ChangeNotifier {
           foto: driver.foto,
         );
       }
+      _saveUsersToStorage();
       notifyListeners();
     }
   }
@@ -923,6 +1044,7 @@ class TripRentStore extends ChangeNotifier {
         statusKetersediaan: status,
         tersedia: status == 'Tersedia',
       );
+      _saveUsersToStorage();
       notifyListeners();
     }
   }
@@ -932,6 +1054,7 @@ class TripRentStore extends ChangeNotifier {
     if (idx != -1) {
       final old = _drivers[idx];
       _drivers[idx] = old.copyWith(isAktif: !old.isAktif);
+      _saveUsersToStorage();
       notifyListeners();
     }
   }

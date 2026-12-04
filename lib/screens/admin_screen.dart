@@ -1171,7 +1171,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                         context,
                         MaterialPageRoute(
                           builder: (_) => const LoginScreen(
-                            promptMessage: 'Masuk dengan akun Admin (misal: robby@triprent.com atau admin@triprent.com).',
+                            promptMessage: 'Silakan masuk atau daftar menggunakan akun Admin Anda.',
                           ),
                         ),
                       );
