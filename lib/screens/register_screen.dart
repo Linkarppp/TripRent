@@ -24,11 +24,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _simController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  String _selectedRole = 'user';
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _isLoading = false;
@@ -40,7 +38,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _simController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -85,9 +82,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           : null,
       email: _emailController.text,
       noTelp: _phoneController.text,
-      noSim: _selectedRole == 'driver' ? _simController.text : null,
       password: _passwordController.text,
-      role: _selectedRole,
+      role: 'user',
     );
 
     if (!mounted) return;
@@ -116,51 +112,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _errorMessage = result.message;
       });
     }
-  }
-
-  Widget _buildRoleChip({
-    required String roleValue,
-    required String label,
-    required IconData icon,
-  }) {
-    final isSelected = _selectedRole == roleValue;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedRole = roleValue),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primary : AppTheme.cardColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected ? AppTheme.primaryLight : AppTheme.cardBorder,
-              width: isSelected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 20,
-                color: isSelected ? Colors.white : AppTheme.primaryLight,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : AppTheme.textPrimary,
-                  fontSize: 11.5,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -203,7 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Daftarkan akun Anda sendiri dan pilih peran sesuai kebutuhan.',
+                    'Lengkapi data diri Anda untuk membuat akun pelanggan TripRent.',
                     style: TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 13,
@@ -261,40 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-
-                  // Pilih Jenis Akun (Role)
-                  const Text(
-                    'Daftar Sebagai',
-                    style: TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _buildRoleChip(
-                        roleValue: 'user',
-                        label: 'Pelanggan',
-                        icon: Icons.person_outline_rounded,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildRoleChip(
-                        roleValue: 'driver',
-                        label: 'Supir',
-                        icon: Icons.drive_eta_outlined,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildRoleChip(
-                        roleValue: 'admin',
-                        label: 'Admin',
-                        icon: Icons.admin_panel_settings_outlined,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
 
                   // Error message if any
                   if (_errorMessage != null)
@@ -502,43 +420,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  if (_selectedRole == 'driver') ...[
-                    const Text(
-                      'Nomor / Jenis SIM (Opsional)',
-                      style: TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _simController,
-                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: 'Misal: SIM A & B1 Umum',
-                        hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
-                        prefixIcon: const Icon(Icons.badge_outlined, color: AppTheme.primaryLight, size: 20),
-                        filled: true,
-                        fillColor: AppTheme.cardColor,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppTheme.cardBorder),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppTheme.cardBorder),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppTheme.primaryLight, width: 1.5),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
                   // Password
                   const Text(
                     'Kata Sandi',
@@ -689,6 +570,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceLight,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.cardBorder),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.verified_user_outlined, color: AppTheme.primaryLight, size: 16),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Pendaftaran ini khusus untuk akun Pelanggan. Akun Supir & Admin dikelola langsung oleh Administrator.',
+                            style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],

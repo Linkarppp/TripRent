@@ -509,9 +509,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     final photoController = TextEditingController(
         text: driverToEdit?.foto ??
             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80');
-    final usernameController = TextEditingController(
-        text: isEdit ? '' : 'supir_${DateTime.now().millisecondsSinceEpoch % 1000}');
-    final passwordController = TextEditingController(text: isEdit ? '' : 'driver123');
+    final usernameController = TextEditingController();
+    final passwordController = TextEditingController();
 
     String selectedGender = driverToEdit?.jenisKelamin ?? 'Laki-laki';
     bool isAvailable = driverToEdit?.tersedia ?? true;
@@ -717,7 +716,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                       TextFormField(
                                         controller: usernameController,
                                         style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
-                                        decoration: _inputDecoration('supir123'),
+                                        decoration: _inputDecoration('Misal: budi_supir'),
                                         validator: (v) => (!isEdit && (v == null || v.trim().isEmpty)) ? 'Username wajib diisi' : null,
                                       ),
                                     ],
@@ -732,7 +731,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                       TextFormField(
                                         controller: passwordController,
                                         style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
-                                        decoration: _inputDecoration('driver123'),
+                                        decoration: _inputDecoration('Minimal 6 karakter'),
                                         validator: (v) => (!isEdit && (v == null || v.trim().isEmpty)) ? 'Password wajib diisi' : null,
                                       ),
                                     ],
@@ -1216,14 +1215,21 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     String selectedRole = userToEdit?.role ?? 'user';
     String selectedLevel = userToEdit?.level ?? (selectedRole == 'admin' ? 'Administrator' : 'VIP Member');
 
-    final roles = ['user', 'admin'];
+    final roles = ['user', 'driver', 'admin'];
     final levels = [
       'Administrator',
       'Super Admin & Owner',
+      'Mitra Supir',
+      'Senior Driver',
+      'Pariwisata Driver',
       'VIP Member',
+      'Gold Member',
       'Member',
       'Member Baru',
     ];
+    if (!levels.contains(selectedLevel)) {
+      levels.insert(0, selectedLevel);
+    }
 
     showDialog(
       context: context,
@@ -1288,7 +1294,12 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                               dropdownColor: AppTheme.cardColor,
                               items: roles.map((r) => DropdownMenuItem(
                                 value: r,
-                                child: Text(r == 'admin' ? '🛡️ Administrator (Admin)' : '👤 Pengguna Biasa (Member)', style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13)),
+                                child: Text(
+                                  r == 'admin'
+                                      ? '🛡️ Administrator (Admin)'
+                                      : (r == 'driver' ? '🚗 Supir (Driver)' : '👤 Pengguna Biasa (Member)'),
+                                  style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                                ),
                               )).toList(),
                               onChanged: (val) {
                                 if (val != null) {
@@ -1296,7 +1307,12 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                     selectedRole = val;
                                     if (val == 'admin' && !selectedLevel.toLowerCase().contains('admin')) {
                                       selectedLevel = 'Administrator';
-                                    } else if (val == 'user' && selectedLevel.toLowerCase().contains('admin')) {
+                                    } else if (val == 'driver') {
+                                      selectedLevel = 'Mitra Supir';
+                                    } else if (val == 'user' &&
+                                        (selectedLevel.toLowerCase().contains('admin') ||
+                                            selectedLevel.toLowerCase().contains('driver') ||
+                                            selectedLevel.toLowerCase().contains('supir'))) {
                                       selectedLevel = 'VIP Member';
                                     }
                                   });
@@ -1557,9 +1573,13 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                             ),
                                           ),
                                           child: Text(
-                                            u.isAdmin ? '🛡️ ADMIN' : '👤 MEMBER',
+                                            u.isAdmin
+                                                ? '🛡️ ADMIN'
+                                                : (u.isDriver ? '🚗 SUPIR' : '👤 MEMBER'),
                                             style: TextStyle(
-                                              color: u.isAdmin ? AppTheme.primaryLight : AppTheme.textSecondary,
+                                              color: u.isAdmin
+                                                  ? AppTheme.primaryLight
+                                                  : (u.isDriver ? AppTheme.success : AppTheme.textSecondary),
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -3363,6 +3383,9 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                       itemCount: filteredDrivers.length,
                       itemBuilder: (ctx, idx) {
                         final driver = filteredDrivers[idx];
+                        final linkedUser = TripRentStore.instance.users
+                            .where((u) => u.driverId == driver.id || u.id == driver.userId)
+                            .firstOrNull;
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(12),
@@ -3417,8 +3440,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${driver.jenisKelamin} • ${driver.noHp}',
+                                      '${driver.jenisKelamin} • ${driver.noHp}${linkedUser != null ? ' • @${linkedUser.username}' : ''}',
                                       style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                     const SizedBox(height: 3),
                                     Text(

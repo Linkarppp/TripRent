@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip_rent/data/mock_database.dart';
 import 'package:trip_rent/main.dart';
+import 'package:trip_rent/models/driver.dart';
 import 'package:trip_rent/models/order.dart';
-import 'package:trip_rent/screens/admin/admin_dashboard.dart';
-import 'package:trip_rent/screens/driver/driver_dashboard.dart';
 import 'package:trip_rent/screens/login_screen.dart';
 import 'package:trip_rent/screens/orders_screen.dart';
 import 'package:trip_rent/screens/register_screen.dart';
+import 'package:trip_rent/screens/user/user_dashboard.dart';
 
 final Uint8List _transparentPng = Uint8List.fromList([
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
@@ -231,12 +231,12 @@ void main() {
     expect(adminLogin.user?.isAdmin, isTrue);
   });
 
-  testWidgets('User can register own Driver & Admin accounts via UI and login via LoginScreen', (tester) async {
+  testWidgets('Public RegisterScreen registers customer with custom username and Admin-created driver logs in cleanly', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    // Register self-made Driver through RegisterScreen UI
+    // 1. Public RegisterScreen is exclusively for Pelanggan (User)
     await tester.pumpWidget(
       const MaterialApp(
         home: RegisterScreen(),
@@ -244,19 +244,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Daftar Sebagai'), findsOneWidget);
-    expect(find.text('Pelanggan'), findsOneWidget);
-    expect(find.text('Supir'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Daftar Sebagai'), findsNothing);
+    expect(find.textContaining('khusus untuk akun Pelanggan'), findsOneWidget);
 
-    await tester.tap(find.text('Supir'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan nama lengkap Anda'), 'Surya Mandiri');
-    await tester.enterText(find.widgetWithText(TextFormField, 'contoh: budi_santoso'), 'surya_supir');
-    await tester.enterText(find.widgetWithText(TextFormField, 'nama@domain.com'), 'surya.supir@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan nama lengkap Anda'), 'Surya Pelanggan');
+    await tester.enterText(find.widgetWithText(TextFormField, 'contoh: budi_santoso'), 'surya_user');
+    await tester.enterText(find.widgetWithText(TextFormField, 'nama@domain.com'), 'surya.user@example.com');
     await tester.enterText(find.widgetWithText(TextFormField, '0812-xxxx-xxxx'), '081277776666');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Misal: SIM A & B1 Umum'), 'SIM B1 12345');
     await tester.enterText(find.widgetWithText(TextFormField, 'Minimal 6 karakter'), 'rahasia123');
     await tester.enterText(find.widgetWithText(TextFormField, 'Ulangi kata sandi di atas'), 'rahasia123');
 
@@ -265,10 +259,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DriverDashboard), findsOneWidget);
-    expect(TripRentStore.instance.currentDriver?.nama, equals('Surya Mandiri'));
+    expect(find.byType(UserDashboard), findsOneWidget);
+    expect(TripRentStore.instance.currentUser?.role, equals('user'));
+    expect(TripRentStore.instance.currentUser?.username, equals('surya_user'));
 
-    // Logout & login again via LoginScreen with custom username
+    // 2. Logout & login again via LoginScreen with self-registered username
     TripRentStore.instance.logout();
     await tester.pumpWidget(
       MaterialApp(
@@ -278,43 +273,51 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'email@domain.com, username, atau 08xx'), 'surya_supir');
+    await tester.enterText(find.widgetWithText(TextFormField, 'email@domain.com, username, atau 08xx'), 'surya_user');
     await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'rahasia123');
     await tester.ensureVisible(find.text('Masuk Sekarang'));
     await tester.tap(find.text('Masuk Sekarang'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DriverDashboard), findsOneWidget);
-    expect(TripRentStore.instance.currentUser?.username, equals('surya_supir'));
+    expect(find.byType(UserDashboard), findsOneWidget);
+    expect(TripRentStore.instance.currentUser?.email, equals('surya.user@example.com'));
 
-    // Register self-made Admin through RegisterScreen UI
+    // 3. Admin creates a dedicated Driver account with custom username/password -> Driver logs in via LoginScreen
     TripRentStore.instance.logout();
+    TripRentStore.instance.addDriver(
+      Driver(
+        id: 777,
+        nama: 'Pak Hadi Supir',
+        jenisKelamin: 'Laki-laki',
+        tempatLahir: 'Padang',
+        tanggalLahir: '1988-04-10',
+        alamat: 'Jl. Khatib Sulaiman, Padang',
+        keterangan: 'SIM B1 Umum',
+        foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
+        noHp: '0812-3333-4444',
+      ),
+      username: 'hadi_supir',
+      password: 'hadipass123',
+    );
+
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
-        home: const RegisterScreen(),
+        home: const LoginScreen(),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Admin'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan nama lengkap Anda'), 'Owner Sendiri');
-    await tester.enterText(find.widgetWithText(TextFormField, 'contoh: budi_santoso'), 'owner_app');
-    await tester.enterText(find.widgetWithText(TextFormField, 'nama@domain.com'), 'owner@example.com');
-    await tester.enterText(find.widgetWithText(TextFormField, '0812-xxxx-xxxx'), '081288889999');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Minimal 6 karakter'), 'ownerpass123');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Ulangi kata sandi di atas'), 'ownerpass123');
-
-    await tester.ensureVisible(find.text('Daftar & Masuk'));
-    await tester.tap(find.text('Daftar & Masuk'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'email@domain.com, username, atau 08xx'), 'hadi_supir');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'hadipass123');
+    await tester.ensureVisible(find.text('Masuk Sekarang'));
+    await tester.tap(find.text('Masuk Sekarang'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AdminDashboard), findsOneWidget);
-    expect(TripRentStore.instance.currentUser?.isAdmin, isTrue);
+    expect(TripRentStore.instance.currentUser?.role, equals('driver'));
+    expect(TripRentStore.instance.currentDriver?.nama, equals('Pak Hadi Supir'));
   });
 
   testWidgets('Guest sees 0 orders before login, and each user sees only their own orders', (tester) async {
