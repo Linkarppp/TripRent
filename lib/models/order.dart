@@ -55,7 +55,7 @@ class RentalOrder {
     this.bankPembayaran = 'BCA (0320943647 a/n Robby Prihandaya)',
     this.isTicket = false,
     this.ticketTitle,
-    this.userId = '1',
+    this.userId = '',
     this.driverId,
     this.driverTaskStatus = 'Menunggu Konfirmasi',
     this.paymentStatus = 'Lunas',
@@ -164,5 +164,73 @@ class RentalOrder {
       'paymentMethodType': paymentMethodType,
       'departureTime': departureTime,
     };
+  }
+
+  factory RentalOrder.fromJson(
+    Map<String, dynamic> json, {
+    required List<Car> cars,
+    required List<Driver> drivers,
+  }) {
+    final carId = json['carId'] is int
+        ? json['carId'] as int
+        : int.tryParse(json['carId']?.toString() ?? '');
+    final matchedCar = cars.firstWhere(
+      (c) => c.id == carId,
+      orElse: () => cars.first,
+    );
+
+    final drvId = json['driverId'] is int
+        ? json['driverId'] as int
+        : int.tryParse(json['driverId']?.toString() ?? '');
+    Driver? matchedDriver;
+    if (drvId != null) {
+      final foundDrivers = drivers.where((d) => d.id == drvId);
+      if (foundDrivers.isNotEmpty) {
+        matchedDriver = foundDrivers.first;
+      }
+    }
+
+    return RentalOrder(
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      kodeOrders: json['kodeOrders'] as String? ?? '',
+      namaPemesan: json['namaPemesan'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      noTelpon: json['noTelpon'] as String? ?? '',
+      keterangan: json['keterangan'] as String? ?? '',
+      jemput: json['jemput'] as String? ?? '',
+      tujuan: json['tujuan'] as String? ?? '',
+      status: json['status'] as String? ?? 'Pending',
+      waktu: DateTime.tryParse(json['waktu']?.toString() ?? '') ?? DateTime.now(),
+      car: matchedCar,
+      driver: matchedDriver,
+      pakaiSopir: json['pakaiSopir'] == true,
+      dariTanggal: DateTime.tryParse(json['dariTanggal']?.toString() ?? '') ?? DateTime.now(),
+      sampaiTanggal: DateTime.tryParse(json['sampaiTanggal']?.toString() ?? '') ?? DateTime.now(),
+      sewaPerhari: json['sewaPerhari'] is int
+          ? json['sewaPerhari'] as int
+          : int.tryParse(json['sewaPerhari']?.toString() ?? '0') ?? 0,
+      totalHari: json['totalHari'] is int
+          ? json['totalHari'] as int
+          : int.tryParse(json['totalHari']?.toString() ?? '1') ?? 1,
+      totalHarga: json['totalHarga'] is int
+          ? json['totalHarga'] as int
+          : int.tryParse(json['totalHarga']?.toString() ?? '0') ?? 0,
+      bankPembayaran: json['bankPembayaran'] as String? ?? 'Transfer Bank (BCA)',
+      isTicket: json['isTicket'] == true,
+      ticketTitle: json['ticketTitle'] as String?,
+      userId: json['userId'] as String? ?? 'guest',
+      driverId: drvId,
+      driverTaskStatus: json['driverTaskStatus'] as String? ?? 'Menunggu Konfirmasi',
+      paymentStatus: json['paymentStatus'] as String? ?? 'Menunggu Verifikasi',
+      buktiPembayaran: json['buktiPembayaran'] as String?,
+      passengerCount: json['passengerCount'] is int
+          ? json['passengerCount'] as int
+          : int.tryParse(json['passengerCount']?.toString() ?? '1') ?? 1,
+      seatNumbers: json['seatNumbers'] as String?,
+      paymentMethodType: json['paymentMethodType'] as String?,
+      departureTime: json['departureTime'] as String?,
+    );
   }
 }

@@ -80,13 +80,15 @@ class TripRentStore extends ChangeNotifier {
 
   // Daftar pesanan milik user yang login
   List<RentalOrder> get userOrders {
-    if (_currentUser == null) return _orders;
-    if (_currentUser!.isAdmin) return _orders;
-    return _orders.where((o) =>
-        o.userId == _currentUser!.id ||
-        o.email.toLowerCase() == _currentUser!.email.toLowerCase() ||
-        o.namaPemesan.toLowerCase() == _currentUser!.namaLengkap.toLowerCase()
-    ).toList();
+    final user = _currentUser;
+    if (user == null) return [];
+    if (user.isAdmin) return _orders;
+    return _orders.where((o) {
+      if (o.userId.isNotEmpty && o.userId != 'guest') {
+        return o.userId == user.id;
+      }
+      return o.email.toLowerCase() == user.email.toLowerCase();
+    }).toList();
   }
 
   void _initData() {
@@ -694,10 +696,41 @@ class TripRentStore extends ChangeNotifier {
           _currentUser = found.first;
         }
       }
+      final ordersJson = prefs.getString('triprent_orders');
+      if (ordersJson != null && ordersJson.isNotEmpty) {
+        final List<dynamic> orderList = jsonDecode(ordersJson);
+        _orders = orderList
+            .map((item) => RentalOrder.fromJson(
+                  Map<String, dynamic>.from(item),
+                  cars: _cars,
+                  drivers: _drivers,
+                ))
+            .toList();
+        final txJson = prefs.getString('triprent_transactions');
+        if (txJson != null && txJson.isNotEmpty) {
+          final List<dynamic> txList = jsonDecode(txJson);
+          _transactions = txList
+              .map((item) =>
+                  TransactionRecord.fromJson(Map<String, dynamic>.from(item)))
+              .toList();
+        } else {
+          _initTransactions();
+        }
+      }
       notifyListeners();
     } catch (_) {} finally {
       _hasLoadedFromStorage = true;
     }
+  }
+
+  Future<void> _saveOrdersToStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ordersData = _orders.map((o) => o.toJson()).toList();
+      await prefs.setString('triprent_orders', jsonEncode(ordersData));
+      final txData = _transactions.map((t) => t.toJson()).toList();
+      await prefs.setString('triprent_transactions', jsonEncode(txData));
+    } catch (_) {}
   }
 
   Future<void> _saveUsersToStorage() async {
@@ -1078,6 +1111,7 @@ class TripRentStore extends ChangeNotifier {
         proofImageUrl: newOrder.buktiPembayaran,
       ),
     );
+    _saveOrdersToStorage();
     notifyListeners();
   }
 
@@ -1085,6 +1119,7 @@ class TripRentStore extends ChangeNotifier {
     final index = _orders.indexWhere((o) => o.kodeOrders == orderCode);
     if (index != -1) {
       _orders[index] = _orders[index].copyWith(status: newStatus);
+      _saveOrdersToStorage();
       notifyListeners();
     }
   }
@@ -1101,6 +1136,7 @@ class TripRentStore extends ChangeNotifier {
         pakaiSopir: true,
         driverTaskStatus: 'Menunggu Konfirmasi',
       );
+      _saveOrdersToStorage();
       notifyListeners();
     }
   }
@@ -1121,6 +1157,7 @@ class TripRentStore extends ChangeNotifier {
         driverTaskStatus: taskStatus,
         status: newOrderStatus,
       );
+      _saveOrdersToStorage();
       notifyListeners();
     }
   }
@@ -1128,6 +1165,7 @@ class TripRentStore extends ChangeNotifier {
   void deleteOrder(String orderCode) {
     _orders.removeWhere((o) => o.kodeOrders == orderCode);
     _transactions.removeWhere((t) => t.orderCode == orderCode);
+    _saveOrdersToStorage();
     notifyListeners();
   }
 
@@ -1142,6 +1180,7 @@ class TripRentStore extends ChangeNotifier {
       _transactions[tIdx] =
           _transactions[tIdx].copyWith(status: newPaymentStatus);
     }
+    _saveOrdersToStorage();
     notifyListeners();
   }
 
@@ -1160,6 +1199,7 @@ class TripRentStore extends ChangeNotifier {
         status: 'Menunggu Verifikasi',
       );
     }
+    _saveOrdersToStorage();
     notifyListeners();
   }
 

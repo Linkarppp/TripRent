@@ -4,6 +4,7 @@ import '../models/order.dart';
 import '../models/shuttle_schedule.dart';
 import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
+import '../widgets/auth_guard.dart';
 import '../widgets/payment_method_selector.dart';
 import '../widgets/shuttle_eticket_card.dart';
 import '../widgets/qris_payment_sheet.dart';
@@ -289,7 +290,13 @@ class _ShuttleScheduleScreenState extends State<ShuttleScheduleScreen> {
     );
   }
 
-  void _openBookingSheet(ShuttleSchedule schedule) {
+  void _openBookingSheet(ShuttleSchedule schedule) async {
+    final loggedIn = await AuthGuard.requireLogin(
+      context,
+      message: 'Silakan login terlebih dahulu untuk memesan tiket shuttle.',
+    );
+    if (!loggedIn || !mounted) return;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

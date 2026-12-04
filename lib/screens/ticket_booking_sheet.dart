@@ -4,6 +4,7 @@ import '../models/order.dart';
 import '../models/travel_ticket.dart';
 import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
+import '../widgets/auth_guard.dart';
 import '../widgets/location_autocomplete_field.dart';
 import '../widgets/payment_method_selector.dart';
 import '../widgets/shuttle_eticket_card.dart';
@@ -107,8 +108,16 @@ class _TicketBookingSheetState extends State<TicketBookingSheet> {
     }
   }
 
-  void _submitTicketOrder() {
+  void _submitTicketOrder() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (!TripRentStore.instance.isLoggedIn) {
+      final loggedIn = await AuthGuard.requireLogin(
+        context,
+        message: 'Silakan login terlebih dahulu untuk memesan tiket perjalanan.',
+      );
+      if (!loggedIn || !mounted) return;
+    }
 
     final now = DateTime.now();
     final orderCode =

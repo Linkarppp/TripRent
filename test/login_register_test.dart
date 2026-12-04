@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip_rent/data/mock_database.dart';
 import 'package:trip_rent/main.dart';
+import 'package:trip_rent/models/order.dart';
 import 'package:trip_rent/screens/admin/admin_dashboard.dart';
 import 'package:trip_rent/screens/driver/driver_dashboard.dart';
 import 'package:trip_rent/screens/login_screen.dart';
+import 'package:trip_rent/screens/orders_screen.dart';
 import 'package:trip_rent/screens/register_screen.dart';
 
 final Uint8List _transparentPng = Uint8List.fromList([
@@ -313,5 +315,110 @@ void main() {
 
     expect(find.byType(AdminDashboard), findsOneWidget);
     expect(TripRentStore.instance.currentUser?.isAdmin, isTrue);
+  });
+
+  testWidgets('Guest sees 0 orders before login, and each user sees only their own orders', (tester) async {
+    final store = TripRentStore.instance;
+    store.logout();
+
+    // 1. Before login: userOrders must be empty (not showing 7 seeded orders)
+    expect(store.isLoggedIn, isFalse);
+    expect(store.userOrders, isEmpty);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: OrdersScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum Ada Pesanan'), findsOneWidget);
+    expect(find.text('Masuk / Daftar'), findsOneWidget);
+    expect(find.text('SHU-20261120083015'), findsNothing);
+
+    // 2. User A registers -> sees 0 orders initially
+    final regA = store.register(
+      namaLengkap: 'User Sama',
+      username: 'user_a_iso',
+      email: 'usera.iso@example.com',
+      noTelp: '081900001111',
+      password: 'passwordA',
+    );
+    expect(regA.success, isTrue);
+    final userAId = store.currentUser!.id;
+    expect(store.userOrders, isEmpty);
+
+    // User A places an order
+    store.addOrder(
+      RentalOrder(
+        id: 7001,
+        kodeOrders: 'TRX-USERA-7001',
+        namaPemesan: 'User Sama',
+        email: 'usera.iso@example.com',
+        noTelpon: '081900001111',
+        keterangan: 'Sewa mobil User A',
+        jemput: 'Padang',
+        tujuan: 'Bukittinggi',
+        status: 'Proses',
+        waktu: DateTime.now(),
+        car: store.cars.first,
+        pakaiSopir: false,
+        dariTanggal: DateTime.now(),
+        sampaiTanggal: DateTime.now().add(const Duration(days: 1)),
+        sewaPerhari: 350000,
+        totalHari: 1,
+        totalHarga: 350000,
+        userId: userAId,
+      ),
+    );
+    expect(store.userOrders.length, equals(1));
+    expect(store.userOrders.first.kodeOrders, equals('TRX-USERA-7001'));
+
+    // 3. User B registers (even with the exact same name!) -> sees 0 orders (does NOT see User A's order)
+    store.logout();
+    expect(store.userOrders, isEmpty);
+
+    final regB = store.register(
+      namaLengkap: 'User Sama',
+      username: 'user_b_iso',
+      email: 'userb.iso@example.com',
+      noTelp: '081900002222',
+      password: 'passwordB',
+    );
+    expect(regB.success, isTrue);
+    final userBId = store.currentUser!.id;
+    expect(store.userOrders, isEmpty);
+
+    // User B places their own order
+    store.addOrder(
+      RentalOrder(
+        id: 7002,
+        kodeOrders: 'TRX-USERB-7002',
+        namaPemesan: 'User Sama',
+        email: 'userb.iso@example.com',
+        noTelpon: '081900002222',
+        keterangan: 'Sewa mobil User B',
+        jemput: 'Padang',
+        tujuan: 'Payakumbuh',
+        status: 'Proses',
+        waktu: DateTime.now(),
+        car: store.cars.first,
+        pakaiSopir: false,
+        dariTanggal: DateTime.now(),
+        sampaiTanggal: DateTime.now().add(const Duration(days: 1)),
+        sewaPerhari: 350000,
+        totalHari: 1,
+        totalHarga: 350000,
+        userId: userBId,
+      ),
+    );
+    expect(store.userOrders.length, equals(1));
+    expect(store.userOrders.first.kodeOrders, equals('TRX-USERB-7002'));
+
+    // 4. Switch back to User A -> sees ONLY User A's order
+    store.logout();
+    store.login(identifier: 'user_a_iso', password: 'passwordA');
+    expect(store.userOrders.length, equals(1));
+    expect(store.userOrders.first.kodeOrders, equals('TRX-USERA-7001'));
   });
 }

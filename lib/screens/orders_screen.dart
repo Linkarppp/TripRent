@@ -6,6 +6,7 @@ import '../widgets/formatters.dart';
 import '../widgets/shuttle_eticket_card.dart';
 import '../widgets/payment_checkout_dialog.dart';
 import '../widgets/qris_payment_sheet.dart';
+import 'login_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -184,6 +185,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return ListenableBuilder(
       listenable: TripRentStore.instance,
       builder: (context, _) {
+        final isLoggedIn = TripRentStore.instance.isLoggedIn;
         final allOrders = TripRentStore.instance.userOrders;
         final filteredOrders = _selectedStatus == 'Semua'
             ? allOrders
@@ -194,7 +196,73 @@ class _OrdersScreenState extends State<OrdersScreen> {
           appBar: AppBar(
             title: const Text('Pesanan & Riwayat Sewa'),
           ),
-          body: Column(
+          body: !isLoggedIn
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surfaceLight,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppTheme.cardBorder),
+                          ),
+                          child: const Icon(
+                            Icons.receipt_long_outlined,
+                            size: 48,
+                            color: AppTheme.primaryLight,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Belum Ada Pesanan',
+                          style: TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Silakan masuk terlebih dahulu untuk membuat dan melihat riwayat pesanan Anda.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            );
+                          },
+                          icon: const Icon(Icons.login_rounded, size: 18),
+                          label: const Text(
+                            'Masuk / Daftar',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
             children: [
               // Filter Chips
               Padding(
