@@ -57,6 +57,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
               _dialogRow(order.isTicket ? 'Tanggal Berangkat' : 'Periode', order.isTicket ? Formatters.dateShort(order.dariTanggal) : '${Formatters.dateShort(order.dariTanggal)} - ${Formatters.dateShort(order.sampaiTanggal)} (${order.totalHari} Hari)'),
               _dialogRow('Penjemputan', order.jemput),
               _dialogRow('Tujuan', order.tujuan),
+              if (order.distanceKm > 0)
+                _dialogRow('Jarak Tempuh', '${order.distanceKm} km'),
               if (order.keterangan.isNotEmpty) _dialogRow('Catatan', order.keterangan),
               const Divider(color: AppTheme.cardBorder, height: 20),
               _dialogRow('Rekening', order.bankPembayaran),
@@ -68,6 +70,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ? '${order.driver!.nama} (${order.driverTaskStatus})'
                       : 'Menunggu Penugasan Sopir',
                 ),
+              if (order.pakaiSopir && order.driverFee > 0)
+                _dialogRow('Upah Supir', Formatters.rupiah(order.driverFee)),
+              if (order.fuelCost > 0)
+                _dialogRow('Biaya Bensin', Formatters.rupiah(order.fuelCost)),
               _dialogRow('Total Tagihan', Formatters.rupiah(order.totalHarga), isBold: true),
             ],
           ),
@@ -115,6 +121,28 @@ class _OrdersScreenState extends State<OrdersScreen> {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup', style: TextStyle(color: AppTheme.primaryLight)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniInfoChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLight,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppTheme.primaryLight),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -482,6 +510,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     ],
                                   ),
                                 ),
+                                if (order.distanceKm > 0 || order.driverFee > 0 || order.fuelCost > 0) ...[
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      if (order.distanceKm > 0)
+                                        _miniInfoChip(Icons.route_rounded, '${order.distanceKm} km'),
+                                      if (order.pakaiSopir && order.driverFee > 0)
+                                        _miniInfoChip(Icons.person_pin_circle_outlined, 'Supir ${Formatters.rupiah(order.driverFee)}'),
+                                      if (order.fuelCost > 0)
+                                        _miniInfoChip(Icons.local_gas_station_rounded, 'Bensin ${Formatters.rupiah(order.fuelCost)}'),
+                                    ],
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
 
                                 // Dates & Driver tag

@@ -78,7 +78,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     final rentalPriceController = TextEditingController(
         text: carToEdit != null ? carToEdit.hargaSewa.toString() : '');
     final driverPriceController = TextEditingController(
-        text: carToEdit != null ? carToEdit.hargaSopir.toString() : '150000');
+        text: carToEdit != null ? carToEdit.hargaSopir.toString() : '200000');
     final engineController =
         TextEditingController(text: carToEdit?.mesin ?? '2000 cc');
     final yearController =
@@ -1999,6 +1999,21 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
               ],
             ],
           ),
+          if (order.distanceKm > 0 || order.driverFee > 0 || order.fuelCost > 0) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                if (order.distanceKm > 0)
+                  Text('Jarak: ${order.distanceKm} km', style: const TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                if (order.pakaiSopir && order.driverFee > 0)
+                  Text('Upah Supir: ${Formatters.rupiah(order.driverFee)}', style: const TextStyle(fontSize: 10.5, color: AppTheme.success, fontWeight: FontWeight.w600)),
+                if (order.fuelCost > 0)
+                  Text('Bensin: ${Formatters.rupiah(order.fuelCost)}', style: const TextStyle(fontSize: 10.5, color: AppTheme.primaryLight, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           const Divider(height: 1, color: AppTheme.cardBorder),
           const SizedBox(height: 10),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/car.dart';
 import '../models/driver.dart';
 import '../models/order.dart';
 import '../data/mock_database.dart';
+import '../data/route_cost_calculator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import '../widgets/location_autocomplete_field.dart';
@@ -41,6 +43,9 @@ class _BookingSheetState extends State<BookingSheet> {
       TextEditingController(text: 'Pusat Kota Padang & Wisata Pantai');
   final TextEditingController _notesController =
       TextEditingController(text: 'Mohon siapkan mobil dalam kondisi bersih.');
+  late final TextEditingController _distanceController;
+  late int _distanceKm;
+  bool _manualDistanceOverride = false;
 
   PaymentSelection _selectedPayment = const PaymentSelection(
     category: 'Transfer Bank',
@@ -73,16 +78,52 @@ class _BookingSheetState extends State<BookingSheet> {
     if (drivers.isNotEmpty) {
       _selectedDriver = drivers.first;
     }
+    _distanceKm = RouteCostCalculator.estimateDistanceKm(
+      _pickupController.text,
+      _destinationController.text,
+    );
+    _distanceController = TextEditingController(text: _distanceKm.toString());
+    _pickupController.addListener(_onRouteChanged);
+    _destinationController.addListener(_onRouteChanged);
+  }
+
+  void _onRouteChanged() {
+    if (_manualDistanceOverride || !mounted) return;
+    final est = RouteCostCalculator.estimateDistanceKm(
+      _pickupController.text,
+      _destinationController.text,
+    );
+    if (est != _distanceKm) {
+      setState(() {
+        _distanceKm = est;
+        _distanceController.text = est.toString();
+      });
+    }
+  }
+
+  void _recalculateDistanceFromRoute() {
+    final est = RouteCostCalculator.estimateDistanceKm(
+      _pickupController.text,
+      _destinationController.text,
+    );
+    setState(() {
+      _manualDistanceOverride = false;
+      _distanceKm = est;
+      _distanceController.text = est.toString();
+    });
   }
 
   @override
   void dispose() {
+    _pickupController.removeListener(_onRouteChanged);
+    _destinationController.removeListener(_onRouteChanged);
     _nameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _pickupController.dispose();
     _destinationController.dispose();
     _notesController.dispose();
+    _distanceController.dispose();
     super.dispose();
   }
 
@@ -91,10 +132,23 @@ class _BookingSheetState extends State<BookingSheet> {
     return diff > 0 ? diff : 1;
   }
 
+  int get _dailyDriverWage => RouteCostCalculator.effectiveDailyDriverWage(widget.car);
+  int get _driverBaseCost => _useDriver ? (_dailyDriverWage * _rentalDays) : 0;
+  int get _driverDistanceAllowance =>
+      _useDriver ? RouteCostCalculator.calculateDriverDistanceAllowance(_distanceKm) : 0;
   int get _carRentalCost => widget.car.hargaSewa * _rentalDays;
-  int get _driverCost =>
-      _useDriver ? (widget.car.hargaSopir * _rentalDays) : 0;
-  int get _totalCost => _carRentalCost + _driverCost;
+  int get _driverCost => RouteCostCalculator.calculateDriverWage(
+        car: widget.car,
+        rentalDays: _rentalDays,
+        distanceKm: _distanceKm,
+        useDriver: _useDriver,
+      );
+  int get _fuelRatePerKm => RouteCostCalculator.fuelRatePerKm(widget.car);
+  int get _fuelCost => RouteCostCalculator.calculateFuelCost(
+        car: widget.car,
+        distanceKm: _distanceKm,
+      );
+  int get _totalCost => _carRentalCost + _driverCost + _fuelCost;
 
   Future<void> _selectDateRange() async {
     final picked = await showDateRangePicker(
@@ -157,6 +211,9 @@ class _BookingSheetState extends State<BookingSheet> {
       driverTaskStatus: 'Menunggu Konfirmasi',
       paymentStatus: 'Menunggu Verifikasi',
       paymentMethodType: _selectedPayment.category,
+      distanceKm: _distanceKm,
+      driverFee: _driverCost,
+      fuelCost: _fuelCost,
     );
 
     TripRentStore.instance.addOrder(newOrder);
@@ -251,7 +308,11 @@ class _BookingSheetState extends State<BookingSheet> {
                   children: [
                     _receiptRow('Mobil', order.car.nama),
                     _receiptRow('Durasi', '${order.totalHari} Hari'),
+                    _receiptRow('Jarak Tempuh', '${order.distanceKm} km'),
                     _receiptRow('Layanan', order.pakaiSopir ? 'Dengan Sopir' : 'Lepas Kunci'),
+                    if (order.pakaiSopir)
+                      _receiptRow('Upah Supir', Formatters.rupiah(order.driverFee)),
+                    _receiptRow('Biaya Bensin', Formatters.rupiah(order.fuelCost)),
                     const Divider(color: AppTheme.cardBorder, height: 16),
                     _receiptRow('Total Biaya', Formatters.rupiah(order.totalHarga), isBold: true),
                   ],
@@ -409,7 +470,7 @@ class _BookingSheetState extends State<BookingSheet> {
                             const SizedBox(height: 2),
                             Text(
                               _useDriver
-                                  ? '${Formatters.rupiah(widget.car.hargaSewa + widget.car.hargaSopir)} /hari • Mobil + Sopir'
+                                  ? '${Formatters.rupiah(widget.car.hargaSewa + _dailyDriverWage)} /hari • Mobil + Sopir'
                                   : '${Formatters.rupiah(widget.car.hargaSewa)} /hari • ${widget.car.termasuk.toLowerCase().contains("mobil saja") ? "Mobil Saja (Lepas Kunci)" : widget.car.termasuk}',
                               style: const TextStyle(
                                 color: AppTheme.primaryLight,
@@ -527,8 +588,8 @@ class _BookingSheetState extends State<BookingSheet> {
                             const SizedBox(height: 2),
                             Text(
                               _useDriver
-                                  ? '+ ${Formatters.rupiah(widget.car.hargaSopir)} /hari (Sopir Berpengalaman)'
-                                  : 'Opsional (+ ${Formatters.rupiah(widget.car.hargaSopir)} /hari jika ingin sopir)',
+                                  ? '+ ${Formatters.rupiah(_dailyDriverWage)} /hari (+ Rp 1.000/km jika > 50 km)'
+                                  : 'Opsional (+ ${Formatters.rupiah(_dailyDriverWage)} /hari jika ingin sopir)',
                               style: const TextStyle(
                                 color: AppTheme.textMuted,
                                 fontSize: 11,
@@ -631,6 +692,89 @@ class _BookingSheetState extends State<BookingSheet> {
                     hintText: 'Contoh: Padang, Bukittinggi, Jakarta...',
                   ),
                   const SizedBox(height: 10),
+                  // Jarak Tempuh & Estimasi BBM
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _distanceController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                          onChanged: (val) {
+                            final parsed = int.tryParse(val.trim()) ?? 0;
+                            setState(() {
+                              _manualDistanceOverride = true;
+                              _distanceKm = parsed > 0 ? parsed : 1;
+                            });
+                          },
+                          validator: (val) {
+                            final parsed = int.tryParse(val?.trim() ?? '');
+                            if (parsed == null || parsed <= 0) {
+                              return 'Jarak minimal 1 km';
+                            }
+                            return null;
+                          },
+                          decoration: InputDecoration(
+                            labelText: 'Jarak Tempuh (km)',
+                            labelStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                            prefixIcon: const Icon(Icons.route_rounded, color: AppTheme.primaryLight, size: 18),
+                            suffixText: 'km',
+                            suffixStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                            filled: true,
+                            fillColor: AppTheme.cardColor,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.cardBorder),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.primaryLight),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.danger),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.danger),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: OutlinedButton.icon(
+                          onPressed: _recalculateDistanceFromRoute,
+                          icon: const Icon(Icons.auto_fix_high_rounded, size: 15),
+                          label: const Text('Otomatis', style: TextStyle(fontSize: 12)),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.primaryLight,
+                            side: const BorderSide(color: AppTheme.cardBorder),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.local_gas_station_rounded, size: 13, color: AppTheme.primaryLight),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          'Tarif bensin: ${Formatters.rupiah(_fuelRatePerKm)}/km • ${_manualDistanceOverride ? "Jarak manual" : "Estimasi otomatis dari rute"}',
+                          style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   _buildInputField('Catatan Khusus (Opsional)', _notesController, Icons.notes_outlined, maxLines: 2),
 
                   const SizedBox(height: 20),
@@ -657,8 +801,21 @@ class _BookingSheetState extends State<BookingSheet> {
                     child: Column(
                       children: [
                         _costRow('Sewa Mobil ($_rentalDays hari)', Formatters.rupiah(_carRentalCost)),
-                        if (_useDriver)
-                          _costRow('Sopir (${Formatters.rupiah(widget.car.hargaSopir)} x $_rentalDays hari)', Formatters.rupiah(_driverCost)),
+                        if (_useDriver) ...[
+                          _costRow(
+                            'Upah Supir (${Formatters.rupiah(_dailyDriverWage)} x $_rentalDays hari)',
+                            Formatters.rupiah(_driverBaseCost),
+                          ),
+                          if (_driverDistanceAllowance > 0)
+                            _costRow(
+                              'Uang Jalan Jarak Jauh (${_distanceKm - RouteCostCalculator.driverFreeDistanceKm} km > 50 km)',
+                              Formatters.rupiah(_driverDistanceAllowance),
+                            ),
+                        ],
+                        _costRow(
+                          'Biaya Bensin ($_distanceKm km x ${Formatters.rupiah(_fuelRatePerKm)}/km)',
+                          Formatters.rupiah(_fuelCost),
+                        ),
                         const Divider(color: AppTheme.cardBorder, height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

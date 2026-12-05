@@ -260,7 +260,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, setSheetState) {
           final int baseMonthly = selectedCar.hargaSewa * 30;
           final int discountAmount = (baseMonthly * discountPercent ~/ 100);
-          final int driverFee = withDriver ? 3500000 : 0;
+          final int dailyDriverRate = selectedCar.hargaSopir >= 200000 ? selectedCar.hargaSopir : 200000;
+          final int driverFee = withDriver ? dailyDriverRate * 25 : 0;
           final int totalMonthly = baseMonthly - discountAmount + driverFee;
 
           return Container(
@@ -447,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Dengan Supir Berpengalaman', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                              Text('+ Rp 3.500.000 /bulan (Standar Dinas)', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                              Text('Upah sopir standar bulanan (25 hari kerja)', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                             ],
                           ),
                           Switch(

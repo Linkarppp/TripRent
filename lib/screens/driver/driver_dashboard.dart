@@ -820,6 +820,46 @@ class _DriverHomeScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.cardBorder),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Upah Supir Anda', style: TextStyle(color: AppTheme.textMuted, fontSize: 10.5)),
+                    Text(
+                      Formatters.rupiah(
+                        task.driverFee > 0 ? task.driverFee : (task.car.hargaSopir * task.totalHari),
+                      ),
+                      style: const TextStyle(color: AppTheme.success, fontSize: 13.5, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                if (task.distanceKm > 0 || task.fuelCost > 0)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        task.distanceKm > 0 ? 'Jarak ${task.distanceKm} km' : 'Estimasi BBM',
+                        style: const TextStyle(color: AppTheme.textMuted, fontSize: 10.5),
+                      ),
+                      Text(
+                        'Bensin: ${Formatters.rupiah(task.fuelCost)}',
+                        style: const TextStyle(color: AppTheme.primaryLight, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
 
           // Tombol Update Status Perjalanan
@@ -1151,6 +1191,21 @@ class _DriverTaskCard extends StatelessWidget {
                     Expanded(
                       child: Text('Tujuan: ${task.tujuan}', style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Upah Supir: ${Formatters.rupiah(task.driverFee > 0 ? task.driverFee : (task.car.hargaSopir * task.totalHari))}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.success),
+                    ),
+                    if (task.distanceKm > 0 || task.fuelCost > 0)
+                      Text(
+                        '${task.distanceKm > 0 ? "${task.distanceKm} km • " : ""}BBM: ${Formatters.rupiah(task.fuelCost)}',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.primaryLight),
+                      ),
                   ],
                 ),
               ],

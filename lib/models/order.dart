@@ -32,6 +32,9 @@ class RentalOrder {
   final String? seatNumbers;
   final String? paymentMethodType;
   final String? departureTime;
+  final int distanceKm; // Estimasi / jarak tempuh perjalanan (km)
+  final int driverFee; // Total upah supir (harian + uang jarak jauh)
+  final int fuelCost; // Biaya bensin sesuai jarak tempuh
 
   RentalOrder({
     required this.id,
@@ -64,6 +67,9 @@ class RentalOrder {
     this.seatNumbers,
     this.paymentMethodType = 'Transfer Bank',
     this.departureTime,
+    this.distanceKm = 0,
+    this.driverFee = 0,
+    this.fuelCost = 0,
   });
 
   RentalOrder copyWith({
@@ -97,6 +103,9 @@ class RentalOrder {
     String? seatNumbers,
     String? paymentMethodType,
     String? departureTime,
+    int? distanceKm,
+    int? driverFee,
+    int? fuelCost,
   }) {
     return RentalOrder(
       id: id ?? this.id,
@@ -129,6 +138,9 @@ class RentalOrder {
       seatNumbers: seatNumbers ?? this.seatNumbers,
       paymentMethodType: paymentMethodType ?? this.paymentMethodType,
       departureTime: departureTime ?? this.departureTime,
+      distanceKm: distanceKm ?? this.distanceKm,
+      driverFee: driverFee ?? this.driverFee,
+      fuelCost: fuelCost ?? this.fuelCost,
     );
   }
 
@@ -163,6 +175,9 @@ class RentalOrder {
       'seatNumbers': seatNumbers,
       'paymentMethodType': paymentMethodType,
       'departureTime': departureTime,
+      'distanceKm': distanceKm,
+      'driverFee': driverFee,
+      'fuelCost': fuelCost,
     };
   }
 
@@ -231,6 +246,15 @@ class RentalOrder {
       seatNumbers: json['seatNumbers'] as String?,
       paymentMethodType: json['paymentMethodType'] as String?,
       departureTime: json['departureTime'] as String?,
+      distanceKm: json['distanceKm'] is int
+          ? json['distanceKm'] as int
+          : int.tryParse(json['distanceKm']?.toString() ?? '0') ?? 0,
+      driverFee: json['driverFee'] is int
+          ? json['driverFee'] as int
+          : int.tryParse(json['driverFee']?.toString() ?? '0') ?? 0,
+      fuelCost: json['fuelCost'] is int
+          ? json['fuelCost'] as int
+          : int.tryParse(json['fuelCost']?.toString() ?? '0') ?? 0,
     );
   }
 }
