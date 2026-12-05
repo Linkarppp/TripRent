@@ -10,6 +10,7 @@ import 'package:trip_rent/models/driver.dart';
 import 'package:trip_rent/models/order.dart';
 import 'package:trip_rent/screens/login_screen.dart';
 import 'package:trip_rent/screens/orders_screen.dart';
+import 'package:trip_rent/screens/profile_screen.dart';
 import 'package:trip_rent/screens/register_screen.dart';
 import 'package:trip_rent/screens/user/user_dashboard.dart';
 
@@ -423,5 +424,42 @@ void main() {
     store.login(identifier: 'user_a_iso', password: 'passwordA');
     expect(store.userOrders.length, equals(1));
     expect(store.userOrders.first.kodeOrders, equals('TRX-USERA-7001'));
+  });
+
+  testWidgets('Newly registered user has no automatic male photo and shows default person icon', (tester) async {
+    final store = TripRentStore.instance;
+    store.logout();
+
+    final reg = store.register(
+      namaLengkap: 'Siti Aisyah',
+      username: 'siti_aisyah',
+      email: 'siti.aisyah@example.com',
+      noTelp: '081211112222',
+      password: 'password123',
+    );
+    expect(reg.success, isTrue);
+    expect(store.currentUser?.foto, isNull);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ProfileScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+
+    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+    expect(avatar.backgroundImage, isNull);
+
+    // Can set and clear photo via store
+    store.updateCurrentUserPhoto('https://example.com/custom.png');
+    await tester.pumpAndSettle();
+    expect(store.currentUser?.foto, equals('https://example.com/custom.png'));
+
+    store.updateCurrentUserPhoto(null);
+    await tester.pumpAndSettle();
+    expect(store.currentUser?.foto, isNull);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 }

@@ -364,7 +364,7 @@ class TripRentStore extends ChangeNotifier {
         namaLengkap: 'Rahmat Hidayat',
         noTelp: '0812-3456-7890',
         password: 'password123',
-        foto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+        foto: null,
         level: 'VIP Member',
         role: 'user',
         status: 'aktif',
@@ -678,7 +678,11 @@ class TripRentStore extends ChangeNotifier {
       if (usersJson != null && usersJson.isNotEmpty) {
         final List<dynamic> list = jsonDecode(usersJson);
         for (final item in list.reversed) {
-          final u = User.fromJson(Map<String, dynamic>.from(item));
+          var u = User.fromJson(Map<String, dynamic>.from(item));
+          // Bersihkan foto default lama agar profil tidak otomatis terisi foto cowok
+          if (u.foto != null && u.foto!.contains('photo-1535713875002-d1d0cf377fde')) {
+            u = u.copyWith(clearFoto: true);
+          }
           final idx = _users.indexWhere((existing) =>
               existing.id == u.id ||
               existing.email.toLowerCase() == u.email.toLowerCase());
@@ -922,8 +926,7 @@ class TripRentStore extends ChangeNotifier {
       namaLengkap: cleanName,
       noTelp: cleanPhone,
       password: cleanPass,
-      foto:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+      foto: null,
       level: levelLabel,
       role: cleanRole,
       driverId: newDriverId,
@@ -963,6 +966,16 @@ class TripRentStore extends ChangeNotifier {
       _saveUsersToStorage();
       notifyListeners();
     }
+  }
+
+  void updateCurrentUserPhoto(String? fotoUrl) {
+    final user = _currentUser;
+    if (user == null) return;
+    final cleanUrl = fotoUrl?.trim();
+    final updated = (cleanUrl == null || cleanUrl.isEmpty)
+        ? user.copyWith(clearFoto: true)
+        : user.copyWith(foto: cleanUrl);
+    updateUser(updated);
   }
 
   void deleteUser(String userId) {

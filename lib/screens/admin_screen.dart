@@ -1368,7 +1368,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                         password: passwordController.text.trim(),
                         level: selectedLevel,
                         role: selectedRole,
-                        foto: userToEdit?.foto ?? 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+                        foto: userToEdit?.foto,
                       );
 
                       if (isEdit) {
@@ -1513,8 +1513,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                               CircleAvatar(
                                 radius: 24,
                                 backgroundColor: AppTheme.surfaceLight,
-                                backgroundImage: u.foto != null ? NetworkImage(u.foto!) : null,
-                                child: u.foto == null
+                                backgroundImage: (u.foto != null && u.foto!.isNotEmpty)
+                                    ? NetworkImage(u.foto!)
+                                    : null,
+                                child: (u.foto == null || u.foto!.isEmpty)
                                     ? Text(
                                         u.namaLengkap.isNotEmpty ? u.namaLengkap[0].toUpperCase() : 'U',
                                         style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryLight),

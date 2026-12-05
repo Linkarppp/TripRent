@@ -16,6 +16,88 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  void _showEditPhotoDialog(BuildContext context, String? currentPhoto) {
+    final controller = TextEditingController(text: currentPhoto ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Foto Profil',
+          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Masukkan URL foto profil atau hapus foto untuk kembali ke ikon default.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'https://...',
+                hintStyle: const TextStyle(color: AppTheme.textMuted),
+                filled: true,
+                fillColor: AppTheme.surfaceLight,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppTheme.cardBorder),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (currentPhoto != null && currentPhoto.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                TripRentStore.instance.updateCurrentUserPhoto(null);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Foto profil berhasil dihapus.'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              child: const Text('Hapus Foto', style: TextStyle(color: AppTheme.error)),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal', style: TextStyle(color: AppTheme.textMuted)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              TripRentStore.instance.updateCurrentUserPhoto(controller.text);
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    controller.text.trim().isEmpty
+                        ? 'Foto profil dikosongkan.'
+                        : 'Foto profil berhasil diperbarui.',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmLogout(BuildContext context) {
     showDialog(
       context: context,
@@ -288,31 +370,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Center(
                   child: Column(
                     children: [
-                      Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 46,
-                            backgroundColor: AppTheme.surfaceLight,
-                            backgroundImage: hasPhoto ? NetworkImage(userPhoto) : null,
-                            child: !hasPhoto
-                                ? const Icon(Icons.person_rounded, size: 52, color: AppTheme.textMuted)
-                                : null,
-                          ),
-                          if (isLoggedIn)
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryLight,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
-                                ),
-                                child: const Icon(Icons.edit, color: Colors.white, size: 14),
-                              ),
+                      GestureDetector(
+                        onTap: isLoggedIn
+                            ? () => _showEditPhotoDialog(context, userPhoto)
+                            : null,
+                        child: Stack(
+                          children: [
+                            CircleAvatar(
+                              radius: 46,
+                              backgroundColor: AppTheme.surfaceLight,
+                              backgroundImage: hasPhoto ? NetworkImage(userPhoto) : null,
+                              child: !hasPhoto
+                                  ? const Icon(Icons.person_rounded, size: 52, color: AppTheme.textMuted)
+                                  : null,
                             ),
-                        ],
+                            if (isLoggedIn)
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryLight,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
+                                  ),
+                                  child: const Icon(Icons.edit, color: Colors.white, size: 14),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(

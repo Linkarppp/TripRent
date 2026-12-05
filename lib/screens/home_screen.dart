@@ -753,12 +753,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                     widget.onNavigateTab!(3);
                                   }
                                 },
-                                child: CircleAvatar(
-                                  radius: 18,
-                                  backgroundImage: NetworkImage(
-                                    currentUser?.foto ??
-                                        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-                                  ),
+                                child: Builder(
+                                  builder: (context) {
+                                    final userPhoto = currentUser?.foto;
+                                    final hasPhoto = userPhoto != null && userPhoto.isNotEmpty;
+                                    return CircleAvatar(
+                                      radius: 18,
+                                      backgroundColor: AppTheme.surfaceLight,
+                                      backgroundImage: hasPhoto ? NetworkImage(userPhoto) : null,
+                                      child: !hasPhoto
+                                          ? const Icon(
+                                              Icons.person_rounded,
+                                              size: 20,
+                                              color: AppTheme.primaryLight,
+                                            )
+                                          : null,
+                                    );
+                                  },
                                 ),
                               )
                             else
