@@ -8,11 +8,13 @@ import 'register_screen.dart';
 class LoginScreen extends StatefulWidget {
   final String? promptMessage;
   final bool returnOnSuccess;
+  final String? initialIdentifier;
 
   const LoginScreen({
     super.key,
     this.promptMessage,
     this.returnOnSuccess = false,
+    this.initialIdentifier,
   });
 
   @override
@@ -26,6 +28,16 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _dynamicPromptMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _dynamicPromptMessage = widget.promptMessage;
+    if (widget.initialIdentifier != null && widget.initialIdentifier!.isNotEmpty) {
+      _identifierController.text = widget.initialIdentifier!;
+    }
+  }
 
   @override
   void dispose() {
@@ -82,27 +94,24 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goToRegister() async {
-    final registered = await Navigator.push<bool>(
+    final registeredIdentifier = await Navigator.push<String?>(
       context,
       MaterialPageRoute(
         builder: (_) => RegisterScreen(
-          promptMessage: widget.promptMessage,
+          promptMessage: _dynamicPromptMessage,
           openedFromLogin: true,
         ),
       ),
     );
 
-    if (registered == true && mounted) {
-      final user = TripRentStore.instance.currentUser;
-      if (widget.returnOnSuccess && (user?.isUser ?? false) && Navigator.canPop(context)) {
-        Navigator.pop(context, true);
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const AuthGate()),
-          (route) => false,
-        );
-      }
+    if (registeredIdentifier != null && registeredIdentifier.isNotEmpty && mounted) {
+      setState(() {
+        _identifierController.text = registeredIdentifier;
+        _passwordController.clear();
+        _errorMessage = null;
+        _dynamicPromptMessage =
+            'Pendaftaran berhasil! Silakan masuk dengan akun "$registeredIdentifier" yang baru dibuat.';
+      });
     }
   }
 
@@ -220,7 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // Prompt message alert if triggered by an action
-                  if (widget.promptMessage != null)
+                  if (_dynamicPromptMessage != null)
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -235,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              widget.promptMessage!,
+                              _dynamicPromptMessage!,
                               style: const TextStyle(
                                 color: AppTheme.textPrimary,
                                 fontSize: 12.5,

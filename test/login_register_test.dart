@@ -255,16 +255,30 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Minimal 6 karakter'), 'rahasia123');
     await tester.enterText(find.widgetWithText(TextFormField, 'Ulangi kata sandi di atas'), 'rahasia123');
 
-    await tester.ensureVisible(find.text('Daftar & Masuk'));
-    await tester.tap(find.text('Daftar & Masuk'));
+    await tester.ensureVisible(find.text('Daftar Sekarang'));
+    await tester.tap(find.text('Daftar Sekarang'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    // Setelah registrasi berhasil, belum langsung login dan diarahkan ke LoginScreen
+    expect(TripRentStore.instance.isLoggedIn, isFalse);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(UserDashboard), findsNothing);
+    expect(find.text('surya_user'), findsOneWidget);
+
+    // 2. Login lewat LoginScreen memakai akun yang baru diregistrasikan (username sudah terisi)
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'rahasia123');
+    await tester.ensureVisible(find.text('Masuk Sekarang'));
+    await tester.tap(find.text('Masuk Sekarang'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     expect(find.byType(UserDashboard), findsOneWidget);
     expect(TripRentStore.instance.currentUser?.role, equals('user'));
     expect(TripRentStore.instance.currentUser?.username, equals('surya_user'));
+    expect(TripRentStore.instance.currentUser?.email, equals('surya.user@example.com'));
 
-    // 2. Logout & login again via LoginScreen with self-registered username
+    // 2b. Uji alur LoginScreen -> Daftar Akun Baru -> kembali ke LoginScreen dengan akun baru terisi
     TripRentStore.instance.logout();
     await tester.pumpWidget(
       MaterialApp(
@@ -274,15 +288,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'email@domain.com, username, atau 08xx'), 'surya_user');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'rahasia123');
+    await tester.ensureVisible(find.text('Daftar Akun Baru (Register)'));
+    await tester.tap(find.text('Daftar Akun Baru (Register)'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan nama lengkap Anda'), 'Dina Baru');
+    await tester.enterText(find.widgetWithText(TextFormField, 'nama@domain.com'), 'dina.baru@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, '0812-xxxx-xxxx'), '081299990000');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Minimal 6 karakter'), 'dinapass123');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Ulangi kata sandi di atas'), 'dinapass123');
+
+    await tester.ensureVisible(find.text('Daftar Sekarang'));
+    await tester.tap(find.text('Daftar Sekarang'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(TripRentStore.instance.isLoggedIn, isFalse);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('dina.baru@example.com'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'dinapass123');
     await tester.ensureVisible(find.text('Masuk Sekarang'));
     await tester.tap(find.text('Masuk Sekarang'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     expect(find.byType(UserDashboard), findsOneWidget);
-    expect(TripRentStore.instance.currentUser?.email, equals('surya.user@example.com'));
+    expect(TripRentStore.instance.currentUser?.email, equals('dina.baru@example.com'));
 
     // 3. Admin creates a dedicated Driver account with custom username/password -> Driver logs in via LoginScreen
     TripRentStore.instance.logout();

@@ -836,6 +836,7 @@ class TripRentStore extends ChangeNotifier {
     String? username,
     String? noSim,
     String role = 'user',
+    bool autoLogin = true,
   }) {
     final cleanEmail = email.trim().toLowerCase();
     final cleanPhone = noTelp.trim();
@@ -934,12 +935,16 @@ class TripRentStore extends ChangeNotifier {
     );
 
     _users.insert(0, newUser);
-    _currentUser = newUser;
+    if (autoLogin) {
+      _currentUser = newUser;
+    }
     _saveUsersToStorage();
     notifyListeners();
     return (
       success: true,
-      message: 'Pendaftaran berhasil! Selamat bergabung, $cleanName.',
+      message: autoLogin
+          ? 'Pendaftaran berhasil! Selamat bergabung, $cleanName.'
+          : 'Pendaftaran berhasil! Silakan masuk dengan akun yang baru dibuat.',
     );
   }
 

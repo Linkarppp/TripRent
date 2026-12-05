@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../data/mock_database.dart';
-import '../main.dart';
 import '../theme/app_theme.dart';
 import 'login_screen.dart';
 
@@ -45,7 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _goToLogin() {
     if (widget.openedFromLogin) {
-      Navigator.pop(context, false);
+      Navigator.pop(context);
     } else {
       Navigator.pushReplacement(
         context,
@@ -75,15 +74,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await Future.delayed(const Duration(milliseconds: 250));
     await TripRentStore.instance.ensureLoaded();
 
+    final customUsername = _usernameController.text.trim();
     final result = TripRentStore.instance.register(
       namaLengkap: _nameController.text,
-      username: _usernameController.text.trim().isNotEmpty
-          ? _usernameController.text.trim()
-          : null,
+      username: customUsername.isNotEmpty ? customUsername : null,
       email: _emailController.text,
       noTelp: _phoneController.text,
       password: _passwordController.text,
       role: 'user',
+      autoLogin: false,
     );
 
     if (!mounted) return;
@@ -91,6 +90,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = false);
 
     if (result.success) {
+      final registeredIdentifier = customUsername.isNotEmpty
+          ? customUsername
+          : _emailController.text.trim().toLowerCase();
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.message),
@@ -99,12 +102,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
       if (widget.openedFromLogin) {
-        Navigator.pop(context, true);
+        Navigator.pop(context, registeredIdentifier);
       } else {
-        Navigator.pushAndRemoveUntil(
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const AuthGate()),
-          (route) => false,
+          MaterialPageRoute(
+            builder: (_) => LoginScreen(
+              initialIdentifier: registeredIdentifier,
+              promptMessage:
+                  'Pendaftaran berhasil! Silakan masuk dengan akun "$registeredIdentifier" yang baru dibuat.',
+            ),
+          ),
         );
       }
     } else {
@@ -544,7 +552,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
                         : const Text(
-                            'Daftar & Masuk',
+                            'Daftar Sekarang',
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                           ),
                   ),
