@@ -494,4 +494,68 @@ void main() {
     expect(store.currentUser?.foto, isNull);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
+
+  testWidgets('Registered account can logout and re-login with email, username, phone, or full name', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final store = TripRentStore.instance;
+    store.logout();
+
+    // Register via UI with Nama Lengkap "kelompok6" and blank optional username
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: const RegisterScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan nama lengkap Anda'), 'kelompok6');
+    await tester.enterText(find.widgetWithText(TextFormField, 'nama@domain.com'), 'kelompok6.dev@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, '0812-xxxx-xxxx'), '081266667777');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Minimal 6 karakter'), 'pass1234');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Ulangi kata sandi di atas'), 'pass1234');
+
+    await tester.ensureVisible(find.text('Daftar Sekarang'));
+    await tester.tap(find.text('Daftar Sekarang'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    // Redirects to LoginScreen with email pre-filled -> initial login succeeds
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'pass1234');
+    await tester.ensureVisible(find.text('Masuk Sekarang'));
+    await tester.tap(find.text('Masuk Sekarang'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserDashboard), findsOneWidget);
+
+    // Logout and re-login via fresh LoginScreen using "kelompok6" (Nama Lengkap)
+    store.logout();
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: const LoginScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'email@domain.com, username, atau 08xx'), 'kelompok6');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Masukkan kata sandi'), 'pass1234');
+    await tester.ensureVisible(find.text('Masuk Sekarang'));
+    await tester.tap(find.text('Masuk Sekarang'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(UserDashboard), findsOneWidget);
+    expect(store.currentUser?.email, equals('kelompok6.dev@example.com'));
+
+    // Also verify re-login by auto-generated username and phone number
+    store.logout();
+    expect(store.login(identifier: 'kelompok6.dev', password: 'pass1234').success, isTrue);
+    store.logout();
+    expect(store.login(identifier: '081266667777', password: 'pass1234').success, isTrue);
+  });
 }

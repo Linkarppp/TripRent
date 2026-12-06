@@ -90,6 +90,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = false);
 
     if (result.success) {
+      await TripRentStore.instance.saveUsersNow();
+      if (!mounted) return;
+
       final registeredIdentifier = customUsername.isNotEmpty
           ? customUsername
           : _emailController.text.trim().toLowerCase();

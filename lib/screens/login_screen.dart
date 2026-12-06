@@ -69,6 +69,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     if (result.success) {
+      await TripRentStore.instance.saveUsersNow();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.message),
@@ -280,9 +282,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                  // Input Email / Username / No. HP
+                  // Input Email / Username / Nama / No. HP
                   const Text(
-                    'Email, Username, atau No. HP',
+                    'Email, Username, Nama, atau No. HP',
                     style: TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 12.5,

@@ -13,19 +13,24 @@ class TripRentStore extends ChangeNotifier {
   static final TripRentStore instance = TripRentStore._internal();
   TripRentStore._internal() {
     _initData();
-    _loadFromStorage();
+    _activeLoadFuture = _loadFromStorage();
   }
 
   factory TripRentStore() => instance;
 
   bool _hasLoadedFromStorage = false;
+  Future<void>? _activeLoadFuture;
+
   Future<void> ensureLoaded() async {
     if (_hasLoadedFromStorage) return;
-    await _loadFromStorage().timeout(
+    final currentLoad = _activeLoadFuture ??= _loadFromStorage();
+    await currentLoad.timeout(
       const Duration(milliseconds: 500),
       onTimeout: () {},
     );
   }
+
+  Future<void> saveUsersNow() => _saveUsersToStorage();
 
   late List<Car> _cars;
   late List<Driver> _drivers;
@@ -739,6 +744,7 @@ class TripRentStore extends ChangeNotifier {
       notifyListeners();
     } catch (_) {} finally {
       _hasLoadedFromStorage = true;
+      _activeLoadFuture = null;
     }
   }
 
@@ -798,49 +804,68 @@ class TripRentStore extends ChangeNotifier {
       );
     }
 
-    try {
-      final user = _users.firstWhere((u) {
-        final emailMatch = u.email.toLowerCase() == cleanId;
-        final usernameMatch =
-            u.username.isNotEmpty && u.username.toLowerCase() == cleanId;
-        final phoneDigits = _normalizeDigits(u.noTelp);
-        final phoneMatch = cleanIdDigits.isNotEmpty &&
-            phoneDigits.isNotEmpty &&
-            phoneDigits == cleanIdDigits;
-        return emailMatch || usernameMatch || phoneMatch;
-      });
+    User? matchedUser;
+    final exactCandidates = _users.where((u) {
+      final emailMatch = u.email.trim().toLowerCase() == cleanId;
+      final usernameMatch =
+          u.username.trim().isNotEmpty && u.username.trim().toLowerCase() == cleanId;
+      final phoneDigits = _normalizeDigits(u.noTelp);
+      final phoneMatch = cleanIdDigits.isNotEmpty &&
+          phoneDigits.isNotEmpty &&
+          phoneDigits == cleanIdDigits;
+      return emailMatch || usernameMatch || phoneMatch;
+    }).toList();
 
-      if (!user.isAktif) {
-        return (
-          success: false,
-          message: 'Akun Anda berstatus nonaktif. Silakan hubungi Administrator.',
-          user: null,
+    if (exactCandidates.isNotEmpty) {
+      matchedUser = exactCandidates.firstWhere(
+        (u) => u.password.trim() == cleanPass,
+        orElse: () => exactCandidates.first,
+      );
+    } else {
+      // Fallback: izinkan login memakai Nama Lengkap jika unik / cocok kata sandinya
+      final nameCandidates = _users
+          .where((u) => u.namaLengkap.trim().toLowerCase() == cleanId)
+          .toList();
+      if (nameCandidates.isNotEmpty) {
+        matchedUser = nameCandidates.firstWhere(
+          (u) => u.password.trim() == cleanPass,
+          orElse: () => nameCandidates.first,
         );
       }
+    }
 
-      if (user.password == cleanPass) {
-        _currentUser = user;
-        _saveUsersToStorage();
-        notifyListeners();
-        return (
-          success: true,
-          message: 'Selamat datang kembali, ${user.namaLengkap}!',
-          user: user,
-        );
-      } else {
-        return (
-          success: false,
-          message: 'Kata sandi yang Anda masukkan salah.',
-          user: null,
-        );
-      }
-    } catch (_) {
+    if (matchedUser == null) {
       return (
         success: false,
         message: 'Akun dengan email, username, atau nomor HP tersebut tidak ditemukan.',
         user: null,
       );
     }
+
+    if (!matchedUser.isAktif) {
+      return (
+        success: false,
+        message: 'Akun Anda berstatus nonaktif. Silakan hubungi Administrator.',
+        user: null,
+      );
+    }
+
+    if (matchedUser.password.trim() == cleanPass) {
+      _currentUser = matchedUser;
+      _saveUsersToStorage();
+      notifyListeners();
+      return (
+        success: true,
+        message: 'Selamat datang kembali, ${matchedUser.namaLengkap}!',
+        user: matchedUser,
+      );
+    }
+
+    return (
+      success: false,
+      message: 'Kata sandi yang Anda masukkan salah.',
+      user: null,
+    );
   }
 
   ({bool success, String message}) register({

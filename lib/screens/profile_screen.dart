@@ -412,7 +412,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        isLoggedIn ? currentUser.email : 'Masuk untuk mengelola akun Anda',
+                        isLoggedIn
+                            ? '@${currentUser.username} • ${currentUser.email}'
+                            : 'Masuk untuk mengelola akun Anda',
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppTheme.textMuted,
                           fontSize: 13,
