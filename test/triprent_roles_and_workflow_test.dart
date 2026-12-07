@@ -233,7 +233,7 @@ void main() {
       expect(find.byType(DriverDashboard), findsNothing);
     });
 
-    testWidgets('Admin user routes to AdminDashboard with 5 nav items', (tester) async {
+    testWidgets('Admin user routes to AdminDashboard with top tab navigation and no bottom nav', (tester) async {
       TripRentStore.instance.login(
         identifier: 'admin@triprent.com',
         password: 'admin123',
@@ -246,11 +246,16 @@ void main() {
       expect(find.byType(AdminScreen), findsOneWidget);
       expect(find.text('Panel Admin TripRent'), findsOneWidget);
 
-      // Verify 5 Bottom Navigation Bar items for Admin
-      expect(find.text('Armada'), findsOneWidget);
+      // Verify top TabBar items for Admin
+      expect(find.text('Data Mobil'), findsOneWidget);
+      expect(find.text('Data Sopir'), findsOneWidget);
+      expect(find.text('Data User'), findsOneWidget);
       expect(find.text('Pesanan'), findsWidgets);
-      expect(find.text('Supir'), findsOneWidget);
-      expect(find.text('Profil'), findsOneWidget);
+
+      // Verify redundant bottom nav items are removed
+      expect(find.text('Armada'), findsNothing);
+      expect(find.text('Supir'), findsNothing);
+      expect(find.text('Profil'), findsNothing);
     });
 
     testWidgets('Customer user routes to UserDashboard with 4 nav items', (tester) async {

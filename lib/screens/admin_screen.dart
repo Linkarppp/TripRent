@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import '../widgets/whatsapp_helper.dart';
 import 'login_screen.dart';
+import 'profile_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   final bool bypassAuthForTesting;
@@ -990,6 +991,16 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       appBar: AppBar(
         title: const Text('Panel Admin TripRent'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline_rounded, color: AppTheme.textPrimary),
+            tooltip: 'Profil Admin',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: AppTheme.error),
             tooltip: 'Keluar dari Akun Admin',
