@@ -8,6 +8,7 @@ CREATE DATABASE IF NOT EXISTS `rental_mobil` CHARACTER SET utf8mb4 COLLATE utf8m
 USE `rental_mobil`;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `car_maintenance`;
 DROP TABLE IF EXISTS `driver_assignments`;
 DROP TABLE IF EXISTS `transactions`;
 DROP TABLE IF EXISTS `bookings`;
@@ -174,6 +175,28 @@ CREATE TABLE `driver_assignments` (
   CONSTRAINT `fk_assign_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ----------------------------------------------------------
+-- 7. Table `car_maintenance` (Titik Pemberhentian Pengecekan Berkala)
+-- ----------------------------------------------------------
+CREATE TABLE `car_maintenance` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `car_id` int(11) NOT NULL,
+  `car_name` varchar(120) NOT NULL,
+  `titik_lokasi` varchar(180) NOT NULL,
+  `rute_koridor` varchar(150) NOT NULL,
+  `km_interval` int(11) NOT NULL DEFAULT 5000,
+  `item_pengecekan` text NOT NULL,
+  `jadwal_berikutnya` date NOT NULL,
+  `terakhir_dicek` timestamp NULL DEFAULT NULL,
+  `status` enum('Terjadwal', 'Perlu Cek', 'Sedang Dicek', 'Selesai') NOT NULL DEFAULT 'Terjadwal',
+  `petugas` varchar(100) NOT NULL DEFAULT 'Tim Mekanik TripRent',
+  `catatan` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_maint_car` (`car_id`),
+  CONSTRAINT `fk_maint_car` FOREIGN KEY (`car_id`) REFERENCES `cars` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ==========================================================
 -- SEED DATA (Awal Sistem TripRent)
 -- ==========================================================
@@ -229,3 +252,10 @@ INSERT INTO `driver_assignments` (`id`, `order_id`, `driver_id`, `assigned_by`, 
 (2, 11, 1, 'admin', 'Menunggu Konfirmasi', 'Tamu VIP keluarga, mohon konfirmasi ketersediaan.'),
 (3, 7, 1, 'admin', 'Perjalanan Selesai', 'Rombongan tamu VIP telah diantar ke hotel dengan aman.'),
 (4, 15, 2, 'admin', 'Diterima', 'Pak Budi telah menyetujui penugasan perjalanan Painan.');
+
+-- Data Titik Pemberhentian Pemeliharaan Mobil Berkala
+INSERT INTO `car_maintenance` (`id`, `car_id`, `car_name`, `titik_lokasi`, `rute_koridor`, `km_interval`, `item_pengecekan`, `jadwal_berikutnya`, `terakhir_dicek`, `status`, `petugas`, `catatan`) VALUES
+(1, 1, 'Toyota All New Avanza', 'Pos Pool Tunggul Hitam (Padang)', 'Padang - Bukittinggi', 5000, 'Oli mesin, tekanan & alur ban, air radiator, lampu utama', DATE_ADD(CURDATE(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 14 DAY), 'Perlu Cek', 'Pak Hendra (Mekanik Pool)', 'Persiapan armada sebelum perjalanan akhir pekan.'),
+(2, 2, 'Toyota Innova Reborn', 'Pos Rest Area Lembah Anai', 'Padang - Bukittinggi - Payakumbuh', 10000, 'Kampas rem depan/belakang, suhu mesin diesel, filter solar, AC kabin', DATE_ADD(CURDATE(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY), 'Sedang Dicek', 'Pos Pantau Lembah Anai', 'Pemeriksaan wajib tanjakan Silaing sebelum lanjut ke Bukittinggi.'),
+(3, 4, 'Toyota HiAce Premio', 'Pos Bandara Internasional Minangkabau (BIM)', 'BIM - Pusat Kota Padang', 15000, 'Tekanan ban, wiper, sabuk pengaman semua kursi, fungsi pintu geser', DATE_ADD(CURDATE(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY), 'Selesai', 'Tim Inspeksi Bandara', 'Armada dinyatakan prima dan siap angkut tamu VIP.'),
+(4, 3, 'Toyota All New Rush', 'Pos Singkarak / Solok Hub', 'Padang - Solok - Painan', 10000, 'Kaki-kaki & shockbreaker, oli transmisi, rem tangan, cadangan ban', DATE_ADD(CURDATE(), INTERVAL 7 DAY), DATE_SUB(NOW(), INTERVAL 10 DAY), 'Terjadwal', 'Bengkel Mitra Solok', 'Cek berkala rute perbukitan dan pesisir selatan.');

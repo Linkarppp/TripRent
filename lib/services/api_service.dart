@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/car.dart';
+import '../models/car_maintenance.dart';
 import '../models/driver.dart';
 import '../models/order.dart';
 import '../models/transaction.dart';
@@ -410,6 +411,42 @@ class ApiService {
       '/api/transactions.php',
       body: {'orderCode': orderCode, 'proofImageUrl': proofUrl},
     );
+    return res.reachable && res.success;
+  }
+
+  // --- 8. Pemeliharaan Mobil Berkala ---
+  Future<List<CarMaintenance>?> fetchMaintenanceCheckpoints() async {
+    final res = await _send('GET', '/api/maintenance.php');
+    if (!res.reachable || !res.success || res.data is! List) return null;
+    return (res.data as List)
+        .map((e) => CarMaintenance.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<int?> addMaintenanceCheckpoint(CarMaintenance item) async {
+    final res = await _send('POST', '/api/maintenance.php', body: item.toJson());
+    if (res.reachable && res.success && res.data is Map) {
+      return int.tryParse((res.data as Map)['id']?.toString() ?? '');
+    }
+    return null;
+  }
+
+  Future<bool> updateMaintenanceCheckpoint(CarMaintenance item) async {
+    final res = await _send('PUT', '/api/maintenance.php', body: item.toJson());
+    return res.reachable && res.success;
+  }
+
+  Future<bool> updateMaintenanceStatus(int id, String status) async {
+    final res = await _send(
+      'PUT',
+      '/api/maintenance.php',
+      body: {'id': id, 'status': status},
+    );
+    return res.reachable && res.success;
+  }
+
+  Future<bool> deleteMaintenanceCheckpoint(int id) async {
+    final res = await _send('DELETE', '/api/maintenance.php?id=$id');
     return res.reachable && res.success;
   }
 }

@@ -16,6 +16,7 @@ echo json_encode([
         '/api/cars.php' => 'CRUD mobil & ketersediaan armada',
         '/api/drivers.php' => 'CRUD supir, toggle status & ketersediaan',
         '/api/users.php' => 'Kelola akun user pelanggan',
+        '/api/maintenance.php' => 'Titik pemberhentian pengecekan mobil berkala',
         '/api/bookings.php' => 'Pemesanan tiket/mobil & penugasan supir',
         '/api/driver_tasks.php' => 'Daftar tugas perjalanan & status trip supir',
         '/api/transactions.php' => 'Verifikasi pembayaran transaksi',

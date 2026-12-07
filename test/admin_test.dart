@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip_rent/data/mock_database.dart';
 import 'package:trip_rent/models/car.dart';
+import 'package:trip_rent/models/car_maintenance.dart';
 import 'package:trip_rent/models/driver.dart';
 import 'package:trip_rent/models/user.dart';
 import 'package:trip_rent/screens/admin_screen.dart';
@@ -97,7 +98,66 @@ void main() {
     expect(find.text('Data User'), findsOneWidget);
     expect(find.text('Pesanan'), findsOneWidget);
     expect(find.text('Laporan Penjualan'), findsOneWidget);
+    expect(find.text('Pemeliharaan'), findsOneWidget);
     expect(find.text('Tambah Mobil'), findsOneWidget);
+  });
+
+  testWidgets('AdminScreen Pemeliharaan tab displays checkpoints and actions', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: AdminScreen(
+          bypassAuthForTesting: true,
+          initialTabIndex: 7,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tambah Titik Cek'), findsOneWidget);
+    expect(find.textContaining('Pos Pool Tunggul Hitam (Padang)'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pos Rest Area Lembah Anai'), findsOneWidget);
+
+    // Open Add Checkpoint Dialog
+    await tester.tap(find.text('Tambah Titik Cek'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tambah Titik Pemberhentian Cek'), findsOneWidget);
+    expect(find.text('Titik Pemberhentian / Pos Cek'), findsOneWidget);
+
+    // Cancel modal
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+  });
+
+  test('TripRentStore maintenance checkpoint CRUD operations', () {
+    final store = TripRentStore.instance;
+    final initialCount = store.maintenanceCheckpoints.length;
+
+    final checkpoint = CarMaintenance(
+      id: 9876,
+      carId: 1,
+      carName: 'Toyota All New Avanza',
+      titikLokasi: 'Pos Payakumbuh (Kelok 9)',
+      ruteKoridor: 'Bukittinggi - Payakumbuh',
+      kmInterval: 10000,
+      itemPengecekan: 'Kampas rem, oli mesin, radiator',
+      jadwalBerikutnya: DateTime(2026, 12, 15),
+      status: 'Perlu Cek',
+      petugas: 'Pos Kelok 9',
+    );
+
+    store.addMaintenanceCheckpoint(checkpoint);
+    expect(store.maintenanceCheckpoints.length, equals(initialCount + 1));
+
+    store.updateMaintenanceStatus(9876, 'Selesai');
+    final updated = store.maintenanceCheckpoints.firstWhere((m) => m.id == 9876);
+    expect(updated.status, equals('Selesai'));
+    expect(updated.terakhirDicek, isNotNull);
+
+    store.deleteMaintenanceCheckpoint(9876);
+    expect(store.maintenanceCheckpoints.length, equals(initialCount));
   });
 
   test('TripRentStore car and driver CRUD operations', () {

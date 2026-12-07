@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/car.dart';
+import '../models/car_maintenance.dart';
 import '../models/driver.dart';
 import '../models/order.dart';
 import '../models/company_profile.dart';
@@ -94,6 +95,14 @@ class TripRentStore extends ChangeNotifier {
           changed = true;
         }
       }
+
+      if (user.isAdmin || user.isDriver) {
+        final remoteMaint = await ApiService.instance.fetchMaintenanceCheckpoints();
+        if (remoteMaint != null) {
+          _maintenanceCheckpoints = remoteMaint;
+          changed = true;
+        }
+      }
     }
 
     if (changed) {
@@ -109,6 +118,7 @@ class TripRentStore extends ChangeNotifier {
   User? _currentUser;
   late List<TravelTicket> _tickets;
   late List<TransactionRecord> _transactions;
+  late List<CarMaintenance> _maintenanceCheckpoints;
 
   List<Car> get cars => _cars;
   List<Driver> get drivers => _drivers;
@@ -119,6 +129,7 @@ class TripRentStore extends ChangeNotifier {
   bool get isLoggedIn => _currentUser != null;
   List<TravelTicket> get tickets => _tickets;
   List<TransactionRecord> get transactions => _transactions;
+  List<CarMaintenance> get maintenanceCheckpoints => _maintenanceCheckpoints;
 
   // Supir yang sedang login (jika role = driver)
   Driver? get currentDriver {
@@ -729,6 +740,69 @@ class TripRentStore extends ChangeNotifier {
     ];
 
     _initTransactions();
+    _initMaintenanceCheckpoints();
+  }
+
+  void _initMaintenanceCheckpoints() {
+    final now = DateTime.now();
+    _maintenanceCheckpoints = [
+      CarMaintenance(
+        id: 1,
+        carId: 1,
+        carName: 'Toyota All New Avanza',
+        titikLokasi: 'Pos Pool Tunggul Hitam (Padang)',
+        ruteKoridor: 'Padang - Bukittinggi',
+        kmInterval: 5000,
+        itemPengecekan: 'Oli mesin, tekanan & alur ban, air radiator, lampu utama',
+        jadwalBerikutnya: now.add(const Duration(days: 2)),
+        terakhirDicek: now.subtract(const Duration(days: 14)),
+        status: 'Perlu Cek',
+        petugas: 'Pak Hendra (Mekanik Pool)',
+        catatan: 'Persiapan armada sebelum perjalanan akhir pekan.',
+      ),
+      CarMaintenance(
+        id: 2,
+        carId: 2,
+        carName: 'Toyota Innova Reborn',
+        titikLokasi: 'Pos Rest Area Lembah Anai',
+        ruteKoridor: 'Padang - Bukittinggi - Payakumbuh',
+        kmInterval: 10000,
+        itemPengecekan: 'Kampas rem depan/belakang, suhu mesin diesel, filter solar, AC kabin',
+        jadwalBerikutnya: now.add(const Duration(days: 1)),
+        terakhirDicek: now.subtract(const Duration(days: 7)),
+        status: 'Sedang Dicek',
+        petugas: 'Pos Pantau Lembah Anai',
+        catatan: 'Pemeriksaan wajib tanjakan Silaing sebelum lanjut ke Bukittinggi.',
+      ),
+      CarMaintenance(
+        id: 3,
+        carId: 4,
+        carName: 'Toyota HiAce Premio',
+        titikLokasi: 'Pos Bandara Internasional Minangkabau (BIM)',
+        ruteKoridor: 'BIM - Pusat Kota Padang',
+        kmInterval: 15000,
+        itemPengecekan: 'Tekanan ban, wiper, sabuk pengaman semua kursi, fungsi pintu geser',
+        jadwalBerikutnya: now.add(const Duration(days: 5)),
+        terakhirDicek: now.subtract(const Duration(days: 3)),
+        status: 'Selesai',
+        petugas: 'Tim Inspeksi Bandara',
+        catatan: 'Armada dinyatakan prima dan siap angkut tamu VIP.',
+      ),
+      CarMaintenance(
+        id: 4,
+        carId: 3,
+        carName: 'Toyota All New Rush',
+        titikLokasi: 'Pos Singkarak / Solok Hub',
+        ruteKoridor: 'Padang - Solok - Painan',
+        kmInterval: 10000,
+        itemPengecekan: 'Kaki-kaki & shockbreaker, oli transmisi, rem tangan, ban cadangan',
+        jadwalBerikutnya: now.add(const Duration(days: 7)),
+        terakhirDicek: now.subtract(const Duration(days: 10)),
+        status: 'Terjadwal',
+        petugas: 'Bengkel Mitra Solok',
+        catatan: 'Cek berkala rute perbukitan dan pesisir selatan.',
+      ),
+    ];
   }
 
   void _initTransactions() {
@@ -830,11 +904,26 @@ class TripRentStore extends ChangeNotifier {
           _initTransactions();
         }
       }
+      final maintJson = prefs.getString('triprent_maintenance');
+      if (maintJson != null && maintJson.isNotEmpty) {
+        final List<dynamic> maintList = jsonDecode(maintJson);
+        _maintenanceCheckpoints = maintList
+            .map((item) => CarMaintenance.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+      }
       notifyListeners();
     } catch (_) {} finally {
       _hasLoadedFromStorage = true;
       _activeLoadFuture = null;
     }
+  }
+
+  Future<void> _saveMaintenanceToStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final data = _maintenanceCheckpoints.map((m) => m.toJson()).toList();
+      await prefs.setString('triprent_maintenance', jsonEncode(data));
+    } catch (_) {}
   }
 
   Future<void> _saveOrdersToStorage() async {
@@ -1513,6 +1602,67 @@ class TripRentStore extends ChangeNotifier {
     unawaited(ApiService.instance.uploadPaymentProof(orderCode, proofUrl));
     notifyListeners();
   }
+
+  // --- KELOLA PEMELIHARAAN MOBIL BERKALA (ADMIN) ---
+  void addMaintenanceCheckpoint(CarMaintenance checkpoint) {
+    _maintenanceCheckpoints.insert(0, checkpoint);
+    _saveMaintenanceToStorage();
+    unawaited(
+      ApiService.instance.addMaintenanceCheckpoint(checkpoint).then((remoteId) {
+        if (remoteId != null) {
+          final idx = _maintenanceCheckpoints.indexWhere(
+            (m) => m.id == checkpoint.id && m.titikLokasi == checkpoint.titikLokasi,
+          );
+          if (idx != -1) {
+            _maintenanceCheckpoints[idx] =
+                _maintenanceCheckpoints[idx].copyWith(id: remoteId);
+            _saveMaintenanceToStorage();
+            notifyListeners();
+          }
+        }
+      }),
+    );
+    notifyListeners();
+  }
+
+  void updateMaintenanceCheckpoint(CarMaintenance checkpoint) {
+    final idx = _maintenanceCheckpoints.indexWhere((m) => m.id == checkpoint.id);
+    if (idx != -1) {
+      _maintenanceCheckpoints[idx] = checkpoint;
+      _saveMaintenanceToStorage();
+      unawaited(ApiService.instance.updateMaintenanceCheckpoint(checkpoint));
+      notifyListeners();
+    }
+  }
+
+  void updateMaintenanceStatus(int id, String newStatus) {
+    final idx = _maintenanceCheckpoints.indexWhere((m) => m.id == id);
+    if (idx != -1) {
+      final old = _maintenanceCheckpoints[idx];
+      _maintenanceCheckpoints[idx] = old.copyWith(
+        status: newStatus,
+        terakhirDicek: newStatus == 'Selesai' ? DateTime.now() : old.terakhirDicek,
+      );
+      _saveMaintenanceToStorage();
+      unawaited(ApiService.instance.updateMaintenanceStatus(id, newStatus));
+      notifyListeners();
+    }
+  }
+
+  void deleteMaintenanceCheckpoint(int id) {
+    _maintenanceCheckpoints.removeWhere((m) => m.id == id);
+    _saveMaintenanceToStorage();
+    unawaited(ApiService.instance.deleteMaintenanceCheckpoint(id));
+    notifyListeners();
+  }
+
+  int get countMaintenancePending => _maintenanceCheckpoints
+      .where((m) => m.status == 'Perlu Cek' || m.status == 'Terjadwal')
+      .length;
+  int get countMaintenanceInProgress =>
+      _maintenanceCheckpoints.where((m) => m.status == 'Sedang Dicek').length;
+  int get countMaintenanceCompleted =>
+      _maintenanceCheckpoints.where((m) => m.status == 'Selesai').length;
 
   // --- Sales & Statistics ---
   int get totalRevenue => _transactions

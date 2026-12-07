@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/mock_database.dart';
 import '../models/car.dart';
+import '../models/car_maintenance.dart';
 import '../models/driver.dart';
 import '../models/order.dart';
 import '../models/user.dart';
@@ -30,21 +31,24 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
   final TextEditingController _driverSearchController = TextEditingController();
   final TextEditingController _userSearchController = TextEditingController();
   final TextEditingController _orderSearchController = TextEditingController();
+  final TextEditingController _maintenanceSearchController = TextEditingController();
 
   String _carSearchQuery = '';
   String _driverSearchQuery = '';
   String _userSearchQuery = '';
   String _orderSearchQuery = '';
+  String _maintenanceSearchQuery = '';
   String _orderStatusFilter = 'Semua';
+  String _maintenanceStatusFilter = 'Semua';
   String _reportPeriod = 'Semua Waktu';
 
   @override
   void initState() {
     super.initState();
-    final startIdx = (widget.initialTabIndex >= 0 && widget.initialTabIndex < 7)
+    final startIdx = (widget.initialTabIndex >= 0 && widget.initialTabIndex < 8)
         ? widget.initialTabIndex
         : 0;
-    _tabController = TabController(length: 7, vsync: this, initialIndex: startIdx);
+    _tabController = TabController(length: 8, vsync: this, initialIndex: startIdx);
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -55,7 +59,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialTabIndex != widget.initialTabIndex &&
         widget.initialTabIndex >= 0 &&
-        widget.initialTabIndex < 7) {
+        widget.initialTabIndex < 8) {
       _tabController.animateTo(widget.initialTabIndex);
     }
   }
@@ -67,6 +71,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     _driverSearchController.dispose();
     _userSearchController.dispose();
     _orderSearchController.dispose();
+    _maintenanceSearchController.dispose();
     super.dispose();
   }
 
@@ -1023,6 +1028,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
             Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Pesanan'),
             Tab(icon: Icon(Icons.paid_rounded), text: 'Transaksi'),
             Tab(icon: Icon(Icons.analytics_rounded), text: 'Laporan Penjualan'),
+            Tab(icon: Icon(Icons.build_circle_rounded), text: 'Pemeliharaan'),
           ],
         ),
       ),
@@ -1036,9 +1042,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           _buildOrdersTab(),
           _buildTransactionsTab(),
           _buildReportsTab(),
+          _buildMaintenanceTab(),
         ],
       ),
-      floatingActionButton: _tabController.index > 3
+      floatingActionButton: (_tabController.index > 3 && _tabController.index != 7)
           ? null
           : FloatingActionButton.extended(
               onPressed: () {
@@ -1048,6 +1055,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                   _showDriverFormDialog();
                 } else if (_tabController.index == 3) {
                   _showUserFormDialog();
+                } else if (_tabController.index == 7) {
+                  _showMaintenanceFormDialog();
                 }
               },
               backgroundColor: AppTheme.primary,
@@ -1055,7 +1064,9 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
               label: Text(
                 (_tabController.index == 0 || _tabController.index == 1)
                     ? 'Tambah Mobil'
-                    : (_tabController.index == 2 ? 'Tambah Sopir' : 'Tambah User'),
+                    : (_tabController.index == 2
+                        ? 'Tambah Sopir'
+                        : (_tabController.index == 7 ? 'Tambah Titik Cek' : 'Tambah User')),
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
@@ -3040,6 +3051,14 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                       color: const Color(0xFF6366F1),
                       onTap: () => _tabController.animateTo(5),
                     ),
+                    const Divider(height: 1, indent: 56, color: AppTheme.cardBorder),
+                    _buildShortcutRow(
+                      icon: Icons.build_circle_rounded,
+                      title: 'Pemeliharaan & Pengecekan Mobil',
+                      subtitle: 'Pantau titik pos pengecekan berkala tiap armada',
+                      color: const Color(0xFF0EA5E9),
+                      onTap: () => _tabController.animateTo(7),
+                    ),
                   ],
                 ),
               ),
@@ -3501,6 +3520,800 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                                     },
                                   );
                                 },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // --- MAINTENANCE DIALOG (ADD & EDIT CHECKPOINT) ---
+  void _showMaintenanceFormDialog({CarMaintenance? checkpointToEdit}) {
+    final isEdit = checkpointToEdit != null;
+    final cars = TripRentStore.instance.cars;
+    if (cars.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tambahkan data mobil terlebih dahulu.')),
+      );
+      return;
+    }
+
+    final formKey = GlobalKey<FormState>();
+    int selectedCarId = checkpointToEdit?.carId ?? cars.first.id;
+    if (!cars.any((c) => c.id == selectedCarId)) {
+      selectedCarId = cars.first.id;
+    }
+
+    final locationController = TextEditingController(
+      text: checkpointToEdit?.titikLokasi ?? '',
+    );
+    final corridorController = TextEditingController(
+      text: checkpointToEdit?.ruteKoridor ?? 'Padang - Bukittinggi',
+    );
+    final kmController = TextEditingController(
+      text: (checkpointToEdit?.kmInterval ?? 5000).toString(),
+    );
+    final itemsController = TextEditingController(
+      text: checkpointToEdit?.itemPengecekan ??
+          'Oli mesin, kampas rem, tekanan ban, air radiator, AC',
+    );
+    final officerController = TextEditingController(
+      text: checkpointToEdit?.petugas ?? 'Tim Mekanik TripRent',
+    );
+    final notesController = TextEditingController(
+      text: checkpointToEdit?.catatan ?? '',
+    );
+
+    String selectedStatus = checkpointToEdit?.status ?? 'Perlu Cek';
+    DateTime nextSchedule =
+        checkpointToEdit?.jadwalBerikutnya ?? DateTime.now().add(const Duration(days: 3));
+    const statusOptions = ['Perlu Cek', 'Terjadwal', 'Sedang Dicek', 'Selesai'];
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppTheme.surface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0EA5E9).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.build_circle_rounded,
+                      color: Color(0xFF0EA5E9),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      isEdit ? 'Edit Titik Pengecekan' : 'Tambah Titik Pemberhentian Cek',
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 500,
+                child: Form(
+                  key: formKey,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pilih Armada Mobil',
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                          decoration: _dropdownContainerDecoration(),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: selectedCarId,
+                              isExpanded: true,
+                              dropdownColor: AppTheme.cardColor,
+                              items: cars
+                                  .map(
+                                    (c) => DropdownMenuItem<int>(
+                                      value: c.id,
+                                      child: Text(
+                                        c.nama,
+                                        style: const TextStyle(
+                                          color: AppTheme.textPrimary,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setDialogState(() => selectedCarId = val);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Titik Pemberhentian / Pos Cek',
+                          locationController,
+                          Icons.location_on_outlined,
+                          (v) => v!.trim().isEmpty ? 'Titik lokasi wajib diisi' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Koridor / Rute Perjalanan',
+                          corridorController,
+                          Icons.alt_route_rounded,
+                          (v) => v!.trim().isEmpty ? 'Rute koridor wajib diisi' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Patokan Jarak / Odometer (km)',
+                          kmController,
+                          Icons.speed_rounded,
+                          (v) => int.tryParse(v?.trim() ?? '') == null
+                              ? 'Masukkan angka km yang valid'
+                              : null,
+                          keyboardType: TextInputType.number,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Item Pengecekan Berkala',
+                          itemsController,
+                          Icons.checklist_rounded,
+                          (v) => v!.trim().isEmpty ? 'Daftar pengecekan wajib diisi' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Petugas / Bengkel Pos',
+                          officerController,
+                          Icons.engineering_outlined,
+                          (v) => v!.trim().isEmpty ? 'Nama petugas wajib diisi' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildDialogTextField(
+                          'Catatan Tambahan (Opsional)',
+                          notesController,
+                          Icons.notes_rounded,
+                          null,
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Jadwal Pengecekan Berikutnya',
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        InkWell(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: nextSchedule,
+                              firstDate: DateTime(2024),
+                              lastDate: DateTime(2030),
+                            );
+                            if (picked != null) {
+                              setDialogState(() => nextSchedule = picked);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: _dropdownContainerDecoration(),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.event_rounded,
+                                    color: AppTheme.primaryLight, size: 18),
+                                const SizedBox(width: 10),
+                                Text(
+                                  Formatters.date(nextSchedule),
+                                  style: const TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Status Pengecekan',
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                          decoration: _dropdownContainerDecoration(),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: selectedStatus,
+                              isExpanded: true,
+                              dropdownColor: AppTheme.cardColor,
+                              items: statusOptions
+                                  .map(
+                                    (st) => DropdownMenuItem<String>(
+                                      value: st,
+                                      child: Text(
+                                        st,
+                                        style: const TextStyle(
+                                          color: AppTheme.textPrimary,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setDialogState(() => selectedStatus = val);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Batal', style: TextStyle(color: AppTheme.textMuted)),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) return;
+                    final chosenCar = cars.firstWhere((c) => c.id == selectedCarId);
+                    final item = CarMaintenance(
+                      id: checkpointToEdit?.id ??
+                          (DateTime.now().millisecondsSinceEpoch % 100000),
+                      carId: chosenCar.id,
+                      carName: chosenCar.nama,
+                      titikLokasi: locationController.text.trim(),
+                      ruteKoridor: corridorController.text.trim(),
+                      kmInterval: int.parse(kmController.text.trim()),
+                      itemPengecekan: itemsController.text.trim(),
+                      jadwalBerikutnya: nextSchedule,
+                      terakhirDicek: selectedStatus == 'Selesai'
+                          ? DateTime.now()
+                          : checkpointToEdit?.terakhirDicek,
+                      status: selectedStatus,
+                      petugas: officerController.text.trim(),
+                      catatan: notesController.text.trim(),
+                    );
+
+                    if (isEdit) {
+                      TripRentStore.instance.updateMaintenanceCheckpoint(item);
+                    } else {
+                      TripRentStore.instance.addMaintenanceCheckpoint(item);
+                    }
+
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isEdit
+                              ? 'Titik pengecekan "${item.titikLokasi}" diperbarui.'
+                              : 'Titik pengecekan "${item.titikLokasi}" berhasil ditambahkan.',
+                        ),
+                        backgroundColor: AppTheme.success,
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(isEdit ? 'Simpan Perubahan' : 'Simpan Titik Cek'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Color _maintenanceStatusColor(String status) {
+    switch (status) {
+      case 'Selesai':
+        return AppTheme.success;
+      case 'Sedang Dicek':
+        return AppTheme.primaryLight;
+      case 'Perlu Cek':
+        return AppTheme.warning;
+      case 'Terjadwal':
+      default:
+        return const Color(0xFF0EA5E9);
+    }
+  }
+
+  // --- MAINTENANCE CHECKPOINTS TAB ---
+  Widget _buildMaintenanceTab() {
+    const filters = ['Semua', 'Perlu Cek', 'Terjadwal', 'Sedang Dicek', 'Selesai'];
+
+    return ListenableBuilder(
+      listenable: TripRentStore.instance,
+      builder: (context, _) {
+        final store = TripRentStore.instance;
+        final allItems = store.maintenanceCheckpoints;
+        final filtered = allItems.where((m) {
+          final q = _maintenanceSearchQuery.toLowerCase();
+          final matchesQuery = q.isEmpty ||
+              m.carName.toLowerCase().contains(q) ||
+              m.titikLokasi.toLowerCase().contains(q) ||
+              m.ruteKoridor.toLowerCase().contains(q) ||
+              m.petugas.toLowerCase().contains(q) ||
+              m.itemPengecekan.toLowerCase().contains(q);
+          final matchesStatus =
+              _maintenanceStatusFilter == 'Semua' || m.status == _maintenanceStatusFilter;
+          return matchesQuery && matchesStatus;
+        }).toList();
+
+        return Column(
+          children: [
+            // Search bar & Add button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppTheme.cardBorder),
+                      ),
+                      child: TextField(
+                        controller: _maintenanceSearchController,
+                        style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                        onChanged: (v) => setState(() => _maintenanceSearchQuery = v),
+                        decoration: InputDecoration(
+                          hintText: 'Cari mobil, titik pos, rute, atau mekanik...',
+                          hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                          prefixIcon: const Icon(Icons.search,
+                              color: AppTheme.primaryLight, size: 18),
+                          suffixIcon: _maintenanceSearchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear,
+                                      size: 16, color: AppTheme.textMuted),
+                                  onPressed: () {
+                                    _maintenanceSearchController.clear();
+                                    setState(() => _maintenanceSearchQuery = '');
+                                  },
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: () => _showMaintenanceFormDialog(),
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 16),
+                    label: const Text('Titik Cek'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Mini status overview
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _statusMiniCard(
+                      'Total Pos',
+                      allItems.length,
+                      AppTheme.primary,
+                      Icons.pin_drop_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statusMiniCard(
+                      'Perlu Cek',
+                      store.countMaintenancePending,
+                      AppTheme.warning,
+                      Icons.notification_important_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statusMiniCard(
+                      'Dicek',
+                      store.countMaintenanceInProgress,
+                      AppTheme.primaryLight,
+                      Icons.build_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statusMiniCard(
+                      'Selesai',
+                      store.countMaintenanceCompleted,
+                      AppTheme.success,
+                      Icons.verified_rounded,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Status filter chips
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: filters.map((st) {
+                  final selected = _maintenanceStatusFilter == st;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(st),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _maintenanceStatusFilter = st),
+                      selectedColor: AppTheme.primary,
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : AppTheme.textSecondary,
+                        fontSize: 12,
+                        fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                      ),
+                      backgroundColor: AppTheme.cardColor,
+                      side: BorderSide(
+                        color: selected ? AppTheme.primary : AppTheme.cardBorder,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
+            // List of checkpoints
+            Expanded(
+              child: filtered.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Belum ada titik pemberhentian pengecekan yang cocok.',
+                        style: TextStyle(color: AppTheme.textMuted),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final item = filtered[index];
+                        final statusColor = _maintenanceStatusColor(item.status);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardColor,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.35),
+                            ),
+                            boxShadow: AppTheme.cardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Header: Car & Status badge
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      color: statusColor,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.carName,
+                                          style: const TextStyle(
+                                            color: AppTheme.textPrimary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Interval ${item.kmInterval} km • ${item.ruteKoridor}',
+                                          style: const TextStyle(
+                                            color: AppTheme.textMuted,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      item.status,
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Checkpoint location box
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppTheme.cardBorder),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.pin_drop_rounded,
+                                          color: AppTheme.primaryLight,
+                                          size: 16,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Titik Pemberhentian: ${item.titikLokasi}',
+                                            style: const TextStyle(
+                                              color: AppTheme.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.checklist_rounded,
+                                          color: AppTheme.textSecondary,
+                                          size: 15,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Item Cek: ${item.itemPengecekan}',
+                                            style: const TextStyle(
+                                              color: AppTheme.textSecondary,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (item.catatan.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Catatan: ${item.catatan}',
+                                        style: const TextStyle(
+                                          color: AppTheme.textMuted,
+                                          fontSize: 11,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              // Metadata: Petugas, Jadwal, Terakhir dicek
+                              Wrap(
+                                spacing: 14,
+                                runSpacing: 6,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.engineering_outlined,
+                                          size: 14, color: AppTheme.textMuted),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        item.petugas,
+                                        style: const TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.event_rounded,
+                                          size: 14, color: AppTheme.textMuted),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Jadwal: ${Formatters.dateShort(item.jadwalBerikutnya)}',
+                                        style: const TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.history_rounded,
+                                          size: 14, color: AppTheme.textMuted),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Terakhir: ${item.terakhirDicek != null ? Formatters.dateShort(item.terakhirDicek!) : 'Belum pernah'}',
+                                        style: const TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              const Divider(height: 1, color: AppTheme.cardBorder),
+                              const SizedBox(height: 8),
+
+                              // Quick status actions + Edit / Delete
+                              Row(
+                                children: [
+                                  if (item.status != 'Sedang Dicek')
+                                    OutlinedButton.icon(
+                                      onPressed: () {
+                                        TripRentStore.instance.updateMaintenanceStatus(
+                                          item.id,
+                                          'Sedang Dicek',
+                                        );
+                                      },
+                                      icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                                      label: const Text('Mulai Cek', style: TextStyle(fontSize: 11.5)),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppTheme.primaryLight,
+                                        side: const BorderSide(color: AppTheme.primaryLight),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                      ),
+                                    ),
+                                  if (item.status != 'Sedang Dicek')
+                                    const SizedBox(width: 8),
+                                  if (item.status != 'Selesai')
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        TripRentStore.instance.updateMaintenanceStatus(
+                                          item.id,
+                                          'Selesai',
+                                        );
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Pengecekan di "${item.titikLokasi}" selesai!',
+                                            ),
+                                            backgroundColor: AppTheme.success,
+                                          ),
+                                        );
+                                      },
+                                      icon: const Icon(Icons.check_rounded, size: 15),
+                                      label: const Text('Selesai Cek', style: TextStyle(fontSize: 11.5)),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.success,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                      ),
+                                    ),
+                                  const Spacer(),
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined,
+                                        color: AppTheme.primaryLight, size: 20),
+                                    tooltip: 'Edit Titik Cek',
+                                    onPressed: () => _showMaintenanceFormDialog(
+                                      checkpointToEdit: item,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline,
+                                        color: AppTheme.error, size: 20),
+                                    tooltip: 'Hapus Titik Cek',
+                                    onPressed: () {
+                                      _confirmDelete(
+                                        title: 'Hapus Titik Pengecekan',
+                                        message:
+                                            'Hapus pos pengecekan "${item.titikLokasi}" untuk ${item.carName}?',
+                                        onConfirm: () {
+                                          TripRentStore.instance
+                                              .deleteMaintenanceCheckpoint(item.id);
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Titik pengecekan dihapus.'),
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
