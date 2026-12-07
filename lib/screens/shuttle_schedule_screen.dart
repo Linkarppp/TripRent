@@ -5,6 +5,7 @@ import '../models/shuttle_schedule.dart';
 import '../theme/app_theme.dart';
 import '../widgets/formatters.dart';
 import '../widgets/auth_guard.dart';
+import '../widgets/location_autocomplete_field.dart';
 import '../widgets/payment_method_selector.dart';
 import '../widgets/shuttle_eticket_card.dart';
 import '../widgets/qris_payment_sheet.dart';
@@ -64,8 +65,8 @@ class _ShuttleScheduleScreenState extends State<ShuttleScheduleScreen> {
   }
 
   void _showModifySearchDialog() {
-    String tempOrigin = _origin;
-    String tempDestination = _destination;
+    final originController = TextEditingController(text: _origin);
+    final destinationController = TextEditingController(text: _destination);
     DateTime tempDate = _selectedDate;
     int tempPassengers = _passengers;
 
@@ -76,109 +77,83 @@ class _ShuttleScheduleScreenState extends State<ShuttleScheduleScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final outlets = ShuttleDataHelper.outlets.map((o) => o.displayName).toList();
-
             return Container(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: AppTheme.cardBorder,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Ubah Rute & Jadwal',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: AppTheme.cardBorder,
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, color: AppTheme.textMuted),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Asal
-                  const Text('Keberangkatan / Outlet Asal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary)),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.cardBorder),
                     ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: outlets.contains(tempOrigin) ? tempOrigin : outlets.first,
-                        isExpanded: true,
-                        icon: const Icon(Icons.arrow_drop_down_rounded, color: AppTheme.primaryLight),
-                        items: outlets.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary)))).toList(),
-                        onChanged: (val) {
-                          if (val != null) setModalState(() => tempOrigin = val);
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Ubah Rute & Jadwal',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: AppTheme.textMuted),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Asal
+                    LocationAutocompleteField(
+                      label: 'Keberangkatan',
+                      controller: originController,
+                      icon: Icons.location_on_outlined,
+                      hintText: 'Contoh: Padang, Bandung, Jakarta...',
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Swap Button
+                    Center(
+                      child: IconButton(
+                        icon: const Icon(Icons.swap_vert_rounded, color: AppTheme.primaryLight, size: 28),
+                        onPressed: () {
+                          setModalState(() {
+                            final t = originController.text;
+                            originController.text = destinationController.text;
+                            destinationController.text = t;
+                          });
                         },
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
 
-                  // Swap Button
-                  Center(
-                    child: IconButton(
-                      icon: const Icon(Icons.swap_vert_rounded, color: AppTheme.primaryLight, size: 28),
-                      onPressed: () {
-                        setModalState(() {
-                          final t = tempOrigin;
-                          tempOrigin = tempDestination;
-                          tempDestination = t;
-                        });
-                      },
+                    // Tujuan
+                    LocationAutocompleteField(
+                      label: 'Tujuan',
+                      controller: destinationController,
+                      icon: Icons.location_on_rounded,
+                      hintText: 'Contoh: Bukittinggi, Solok, Jakarta...',
                     ),
-                  ),
-
-                  // Tujuan
-                  const Text('Tujuan / Outlet Tujuan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary)),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.cardBorder),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: outlets.contains(tempDestination) ? tempDestination : outlets[1],
-                        isExpanded: true,
-                        icon: const Icon(Icons.arrow_drop_down_rounded, color: AppTheme.primaryLight),
-                        items: outlets.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary)))).toList(),
-                        onChanged: (val) {
-                          if (val != null) setModalState(() => tempDestination = val);
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
                   // Tanggal & Penumpang
                   Row(
@@ -263,9 +238,20 @@ class _ShuttleScheduleScreenState extends State<ShuttleScheduleScreen> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () {
+                        final newOrigin = originController.text.trim();
+                        final newDest = destinationController.text.trim();
+                        if (newOrigin.isEmpty || newDest.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Kota keberangkatan dan tujuan tidak boleh kosong.'),
+                              backgroundColor: AppTheme.error,
+                            ),
+                          );
+                          return;
+                        }
                         setState(() {
-                          _origin = tempOrigin;
-                          _destination = tempDestination;
+                          _origin = newOrigin;
+                          _destination = newDest;
                           _selectedDate = tempDate;
                           _passengers = tempPassengers;
                         });
@@ -283,11 +269,15 @@ class _ShuttleScheduleScreenState extends State<ShuttleScheduleScreen> {
                   ),
                 ],
               ),
+              ),
             );
           },
         );
       },
-    );
+    ).whenComplete(() {
+      originController.dispose();
+      destinationController.dispose();
+    });
   }
 
   void _openBookingSheet(ShuttleSchedule schedule) async {

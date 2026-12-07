@@ -9,6 +9,7 @@ import 'package:trip_rent/models/shuttle_schedule.dart';
 import 'package:trip_rent/screens/shuttle_schedule_screen.dart';
 import 'package:trip_rent/screens/shuttle_booking_screen.dart';
 import 'package:trip_rent/screens/home_screen.dart';
+import 'package:trip_rent/widgets/location_autocomplete_field.dart';
 import 'package:trip_rent/widgets/shuttle_search_card.dart';
 
 final Uint8List _transparentPng = Uint8List.fromList([
@@ -136,6 +137,17 @@ void main() {
       expect(find.text('Tanggal Pergi'), findsOneWidget);
       expect(find.text('Jumlah Penumpang'), findsOneWidget);
       expect(find.text('Cari Jadwal Shuttle'), findsOneWidget);
+
+      // Uses LocationAutocompleteField (starts empty, shows city suggestions on tap/input)
+      expect(find.byType(LocationAutocompleteField), findsNWidgets(2));
+      expect(find.byType(DropdownButton<String>), findsNothing);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Keberangkatan'),
+        'Padang',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Padang'), findsWidgets);
     });
 
     testWidgets('4. ShuttleScheduleScreen displays list of matching schedules', (tester) async {

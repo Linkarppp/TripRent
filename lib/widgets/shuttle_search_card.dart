@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../models/shuttle_schedule.dart';
 import '../screens/shuttle_schedule_screen.dart';
 import '../theme/app_theme.dart';
 import 'formatters.dart';
+import 'location_autocomplete_field.dart';
 
 class ShuttleSearchCard extends StatefulWidget {
   final VoidCallback? onSearchCompleted;
@@ -14,27 +14,25 @@ class ShuttleSearchCard extends StatefulWidget {
 }
 
 class _ShuttleSearchCardState extends State<ShuttleSearchCard> {
-  late String _selectedOrigin;
-  late String _selectedDestination;
+  final TextEditingController _originController = TextEditingController();
+  final TextEditingController _destinationController = TextEditingController();
   DateTime _departureDate = DateTime.now().add(const Duration(days: 1));
   DateTime? _returnDate;
   bool _isRoundTrip = false;
   int _passengerCount = 1;
 
-  final List<String> _outlets = ShuttleDataHelper.outlets.map((o) => o.displayName).toList();
-
   @override
-  void initState() {
-    super.initState();
-    _selectedOrigin = _outlets.first;
-    _selectedDestination = _outlets.length > 2 ? _outlets[2] : _outlets.last;
+  void dispose() {
+    _originController.dispose();
+    _destinationController.dispose();
+    super.dispose();
   }
 
   void _swapOriginDestination() {
     setState(() {
-      final temp = _selectedOrigin;
-      _selectedOrigin = _selectedDestination;
-      _selectedDestination = temp;
+      final temp = _originController.text;
+      _originController.text = _destinationController.text;
+      _destinationController.text = temp;
     });
   }
 
@@ -68,7 +66,20 @@ class _ShuttleSearchCardState extends State<ShuttleSearchCard> {
   }
 
   void _submitSearch() {
-    if (_selectedOrigin == _selectedDestination) {
+    final origin = _originController.text.trim();
+    final destination = _destinationController.text.trim();
+
+    if (origin.isEmpty || destination.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan isi kota keberangkatan dan tujuan terlebih dahulu.'),
+          backgroundColor: AppTheme.error,
+        ),
+      );
+      return;
+    }
+
+    if (origin.toLowerCase() == destination.toLowerCase()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Kota keberangkatan dan tujuan tidak boleh sama.'),
@@ -82,8 +93,8 @@ class _ShuttleSearchCardState extends State<ShuttleSearchCard> {
       context,
       MaterialPageRoute(
         builder: (_) => ShuttleScheduleScreen(
-          initialOrigin: _selectedOrigin,
-          initialDestination: _selectedDestination,
+          initialOrigin: origin,
+          initialDestination: destination,
           initialDate: _departureDate,
           initialPassengers: _passengerCount,
         ),
@@ -172,53 +183,14 @@ class _ShuttleSearchCardState extends State<ShuttleSearchCard> {
           ),
           const SizedBox(height: 18),
 
-          // 1. KEBERANGKATAN (OUTLET ASAL)
-          const Text(
-            'Keberangkatan',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textSecondary,
-            ),
+          // 1. KEBERANGKATAN (AUTO LOKASI)
+          LocationAutocompleteField(
+            label: 'Keberangkatan',
+            controller: _originController,
+            icon: Icons.location_on_outlined,
+            hintText: 'Contoh: Padang, Bandung, Jakarta...',
           ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.cardBorder),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.location_on_outlined, color: AppTheme.warning, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _outlets.contains(_selectedOrigin) ? _selectedOrigin : _outlets.first,
-                      isExpanded: true,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textMuted),
-                      items: _outlets.map((o) {
-                        return DropdownMenuItem(
-                          value: o,
-                          child: Text(
-                            o,
-                            style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary, fontWeight: FontWeight.w600),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedOrigin = val);
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
 
           // Swap Origin & Destination Button
           Center(
@@ -247,53 +219,14 @@ class _ShuttleSearchCardState extends State<ShuttleSearchCard> {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
 
-          // 2. TUJUAN (OUTLET TUJUAN)
-          const Text(
-            'Tujuan',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.cardBorder),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.location_on_rounded, color: AppTheme.danger, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _outlets.contains(_selectedDestination) ? _selectedDestination : _outlets[1],
-                      isExpanded: true,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textMuted),
-                      items: _outlets.map((o) {
-                        return DropdownMenuItem(
-                          value: o,
-                          child: Text(
-                            o,
-                            style: const TextStyle(fontSize: 13, color: AppTheme.textPrimary, fontWeight: FontWeight.w600),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedDestination = val);
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          // 2. TUJUAN (AUTO LOKASI)
+          LocationAutocompleteField(
+            label: 'Tujuan',
+            controller: _destinationController,
+            icon: Icons.location_on_rounded,
+            hintText: 'Contoh: Bukittinggi, Solok, Jakarta...',
           ),
           const SizedBox(height: 16),
 
