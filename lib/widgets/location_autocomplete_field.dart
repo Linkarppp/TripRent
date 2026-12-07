@@ -88,9 +88,10 @@ class _LocationAutocompleteFieldState extends State<LocationAutocompleteField> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return TextFieldTapRegion(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         TextFormField(
           controller: widget.controller,
           focusNode: _focusNode,
@@ -199,6 +200,7 @@ class _LocationAutocompleteFieldState extends State<LocationAutocompleteField> {
                   const Divider(height: 1, color: AppTheme.cardBorder),
                   Flexible(
                     child: ListView.separated(
+                      primary: false,
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       itemCount: _filteredSuggestions.length,
@@ -289,6 +291,7 @@ class _LocationAutocompleteFieldState extends State<LocationAutocompleteField> {
           const SizedBox(height: 6),
         ],
       ],
+      ),
     );
   }
 }

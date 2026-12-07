@@ -142,12 +142,32 @@ void main() {
       expect(find.byType(LocationAutocompleteField), findsNWidgets(2));
       expect(find.byType(DropdownButton<String>), findsNothing);
 
+      await tester.tap(find.widgetWithText(TextFormField, 'Keberangkatan'));
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Keberangkatan'),
         'Padang',
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('Padang'), findsWidgets);
+      expect(find.text('Pusat Kota Padang & Wisata Pantai'), findsOneWidget);
+
+      await tester.tap(find.text('Pusat Kota Padang & Wisata Pantai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pusat Kota Padang & Wisata Pantai'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextFormField, 'Tujuan'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Tujuan'),
+        'Bukittinggi',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bukittinggi (Jam Gadang & Pasar Atas)'), findsOneWidget);
+
+      await tester.tap(find.text('Bukittinggi (Jam Gadang & Pasar Atas)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cari Jadwal Shuttle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal Keberangkatan Shuttle'), findsOneWidget);
     });
 
     testWidgets('4. ShuttleScheduleScreen displays list of matching schedules', (tester) async {
@@ -180,7 +200,7 @@ void main() {
       expect(find.text('Pesan Tiket Shuttle'), findsOneWidget);
       expect(find.text('Shuttle Antar Kota Resmi'), findsOneWidget);
       expect(find.byType(ShuttleSearchCard), findsOneWidget);
-      expect(find.text('Rute Shuttle Populer'), findsOneWidget);
+      expect(find.text('Rute Shuttle Populer'), findsNothing);
       expect(find.text('Keunggulan Shuttle TripRent'), findsOneWidget);
     });
 
