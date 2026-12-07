@@ -220,7 +220,7 @@ class RentalOrder {
       waktu: DateTime.tryParse(json['waktu']?.toString() ?? '') ?? DateTime.now(),
       car: matchedCar,
       driver: matchedDriver,
-      pakaiSopir: json['pakaiSopir'] == true,
+      pakaiSopir: json['pakaiSopir'] == true || json['pakaiSopir'] == 1 || json['pakaiSopir'] == '1',
       dariTanggal: DateTime.tryParse(json['dariTanggal']?.toString() ?? '') ?? DateTime.now(),
       sampaiTanggal: DateTime.tryParse(json['sampaiTanggal']?.toString() ?? '') ?? DateTime.now(),
       sewaPerhari: json['sewaPerhari'] is int
@@ -233,7 +233,7 @@ class RentalOrder {
           ? json['totalHarga'] as int
           : int.tryParse(json['totalHarga']?.toString() ?? '0') ?? 0,
       bankPembayaran: json['bankPembayaran'] as String? ?? 'Transfer Bank (BCA)',
-      isTicket: json['isTicket'] == true,
+      isTicket: json['isTicket'] == true || json['isTicket'] == 1 || json['isTicket'] == '1',
       ticketTitle: json['ticketTitle'] as String?,
       userId: json['userId'] as String? ?? 'guest',
       driverId: drvId,

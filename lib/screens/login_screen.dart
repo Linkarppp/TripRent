@@ -54,10 +54,9 @@ class _LoginScreenState extends State<LoginScreen> {
       _errorMessage = null;
     });
 
-    await Future.delayed(const Duration(milliseconds: 250));
     await TripRentStore.instance.ensureLoaded();
 
-    final result = TripRentStore.instance.login(
+    final result = await TripRentStore.instance.loginAsync(
       identifier: _identifierController.text.trim(),
       password: _passwordController.text,
     );

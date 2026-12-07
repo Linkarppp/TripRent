@@ -4,6 +4,9 @@
 -- Compatible with MySQL 5.7+ / MariaDB 10+
 -- ==========================================================
 
+CREATE DATABASE IF NOT EXISTS `rental_mobil` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `rental_mobil`;
+
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `driver_assignments`;
 DROP TABLE IF EXISTS `transactions`;
@@ -114,6 +117,13 @@ CREATE TABLE `bookings` (
   `driver_task_status` enum('Menunggu Konfirmasi', 'Diterima', 'Dalam Perjalanan', 'Perjalanan Selesai', 'Ditolak') NOT NULL DEFAULT 'Menunggu Konfirmasi',
   `payment_status` enum('Menunggu Verifikasi', 'Lunas', 'Ditolak') NOT NULL DEFAULT 'Menunggu Verifikasi',
   `bukti_pembayaran` text DEFAULT NULL,
+  `passenger_count` int(11) NOT NULL DEFAULT 1,
+  `seat_numbers` varchar(100) DEFAULT NULL,
+  `payment_method_type` varchar(50) DEFAULT 'Transfer Bank',
+  `departure_time` varchar(30) DEFAULT NULL,
+  `distance_km` int(11) NOT NULL DEFAULT 0,
+  `driver_fee` int(11) NOT NULL DEFAULT 0,
+  `fuel_cost` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `fk_bookings_user` (`user_id`),
   KEY `fk_bookings_car` (`car_id`),
@@ -171,7 +181,7 @@ CREATE TABLE `driver_assignments` (
 -- Data Akun Pengguna (Admin, User, Driver)
 INSERT INTO `users` (`id`, `username`, `email`, `password`, `nama_lengkap`, `no_telp`, `foto`, `level`, `role`, `status`, `driver_id`) VALUES
 ('admin-1', 'admin', 'admin@triprent.com', 'admin123', 'Administrator TripRent', '0812-8694-3954', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80', 'Super Admin', 'admin', 'aktif', NULL),
-('user-1', 'user', 'user@triprent.com', 'password123', 'Rahmat Hidayat', '0812-3456-7890', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80', 'VIP Member', 'user', 'aktif', NULL),
+('user-1', 'user', 'user@triprent.com', 'password123', 'Rahmat Hidayat', '0812-3456-7890', NULL, 'VIP Member', 'user', 'aktif', NULL),
 ('driver-1', 'driver', 'driver@triprent.com', 'driver123', 'Robby Prihandaya', '0812-6777-1344', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80', 'Senior Driver', 'driver', 'aktif', 1),
 ('driver-2', 'driver_budi', 'budi@triprent.com', 'driver123', 'Pak Budi Hartono', '0813-8899-2311', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80', 'Pariwisata Driver', 'driver', 'aktif', 2),
 ('user-2', 'dewiit', 'dewiit.safitri@gmail.com', 'password123', 'Dewiit Safitri', '0852-3456-9988', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80', 'Gold Member', 'user', 'aktif', NULL);
@@ -185,29 +195,33 @@ INSERT INTO `drivers` (`id`, `nama`, `jenis_kelamin`, `tempat_lahir`, `tanggal_l
 
 -- Data Mobil
 INSERT INTO `cars` (`id`, `nama`, `nama_seo`, `harga_sewa`, `harga_sopir`, `durasi`, `termasuk`, `mesin`, `tahun`, `kapasitas`, `stok`, `keterangan`, `gambar_utama`, `category`, `transmisi`, `rating`, `aktif`, `hits`) VALUES
-(1, 'Toyota All New Avanza', 'toyota-all-new-avanza', 350000, 150000, 1, 'Mobil Saja', '1500 cc Dual VVT-i', '2023', '7 Orang', 5, 'Mobil rental terfavorit keluarga Indonesia. Kabin lega 7 penumpang, AC double blower dingin merata, suspensi nyaman.', 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80', 'Mobil Keluarga (7 Kursi)', 'Otomatis CVT', 4.90, 1, 240),
-(2, 'Toyota Innova Reborn', 'toyota-innova-reborn', 550000, 150000, 1, 'Mobil Saja', '2400 cc 2GD Turbo Diesel', '2022', '7-8 Orang', 4, 'Standar emas armada travel dan rental eksekutif di Indonesia. Mesin diesel tangguh melibas tanjakan perbukitan.', 'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=800&q=80', 'Eksekutif & Nyaman', 'Otomatis', 4.95, 1, 310),
-(3, 'Toyota All New Rush', 'toyota-all-new-rush', 400000, 150000, 1, 'Mobil Saja', '1500 cc DOHC Dual VVT-i', '2023', '7 Orang', 4, 'SUV keluarga tangguh dengan ground clearance tinggi (220 mm). Siap melibas berbagai medan jalan ke destinasi wisata alam.', 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80', 'Tangguh Segala Medan', 'Otomatis', 4.85, 1, 195),
-(4, 'Toyota HiAce Premio', 'toyota-hiace-premio', 1200000, 200000, 1, 'Mobil + Sopir', '2800 cc 1GD-FTV Diesel Turbo', '2023', '12-14 Orang', 3, 'Minibus van mewah pilihan utama rombongan travel wisata dan antar-jemput bandara VIP. Kursi reclining lebar.', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80', 'Rombongan (12-19 Kursi)', 'Manual 6-Speed', 5.00, 1, 280),
-(5, 'Isuzu Elf Long Microbus', 'isuzu-elf-long-microbus', 1100000, 200000, 1, 'Mobil + Sopir', '2771 cc 4JB1-TC Turbo', '2022', '19 Orang', 3, 'Microbus berkapasitas besar hingga 19 penumpang, sangat populer untuk study tour, gathering kantor, ziarah.', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80', 'Rombongan (12-19 Kursi)', 'Manual 5-Speed', 4.80, 1, 210),
-(6, 'Mitsubishi Pajero Sport Dakar', 'mitsubishi-pajero-sport-dakar', 1100000, 200000, 1, 'Mobil Saja', '2400 cc MIVEC Turbo Diesel', '2023', '7 Orang', 2, 'Big SUV prestisius berkarakter gagah dan bertenaga besar. Pilihan utama dinas instansi, kunjungan proyek.', 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80', 'Tangguh Segala Medan', 'Otomatis 8-Speed', 4.90, 1, 160),
-(7, 'Honda Brio RS', 'honda-brio-rs', 300000, 150000, 1, 'Mobil Saja', '1200 cc i-VTEC', '2023', '5 Orang', 4, 'City car lincah, stylish, dan irit bahan bakar untuk mobilitas praktis di perkotaan.', 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80', 'Hemat & Lincah (5 Kursi)', 'CVT Otomatis', 4.80, 1, 180);
+(1, 'Toyota All New Avanza', 'toyota-all-new-avanza', 350000, 200000, 1, 'Mobil Saja', '1500 cc Dual VVT-i', '2023', '7 Orang', 5, 'Mobil rental terfavorit keluarga Indonesia. Kabin lega 7 penumpang, AC double blower dingin merata, suspensi nyaman.', 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80', 'Mobil Keluarga (7 Kursi)', 'Otomatis CVT', 4.90, 1, 240),
+(2, 'Toyota Innova Reborn', 'toyota-innova-reborn', 550000, 250000, 1, 'Mobil Saja', '2400 cc 2GD Turbo Diesel', '2022', '7-8 Orang', 4, 'Standar emas armada travel dan rental eksekutif di Indonesia. Mesin diesel tangguh melibas tanjakan perbukitan.', 'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=800&q=80', 'Eksekutif & Nyaman', 'Otomatis', 4.95, 1, 310),
+(3, 'Toyota All New Rush', 'toyota-all-new-rush', 400000, 200000, 1, 'Mobil Saja', '1500 cc DOHC Dual VVT-i', '2023', '7 Orang', 4, 'SUV keluarga tangguh dengan ground clearance tinggi (220 mm). Siap melibas berbagai medan jalan ke destinasi wisata alam.', 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80', 'Tangguh Segala Medan', 'Otomatis', 4.85, 1, 195),
+(4, 'Toyota HiAce Premio', 'toyota-hiace-premio', 1200000, 250000, 1, 'Mobil + Sopir', '2800 cc 1GD-FTV Diesel Turbo', '2023', '12-14 Orang', 3, 'Minibus van mewah pilihan utama rombongan travel wisata dan antar-jemput bandara VIP. Kursi reclining lebar.', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80', 'Rombongan (12-19 Kursi)', 'Manual 6-Speed', 5.00, 1, 280),
+(5, 'Isuzu Elf Long Microbus', 'isuzu-elf-long-microbus', 1100000, 250000, 1, 'Mobil + Sopir', '2771 cc 4JB1-TC Turbo', '2022', '19 Orang', 3, 'Microbus berkapasitas besar hingga 19 penumpang, sangat populer untuk study tour, gathering kantor, ziarah.', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80', 'Rombongan (12-19 Kursi)', 'Manual 5-Speed', 4.80, 1, 210),
+(6, 'Mitsubishi Pajero Sport Dakar', 'mitsubishi-pajero-sport-dakar', 1100000, 250000, 1, 'Mobil Saja', '2400 cc MIVEC Turbo Diesel', '2023', '7 Orang', 2, 'Big SUV prestisius berkarakter gagah dan bertenaga besar. Pilihan utama dinas instansi, kunjungan proyek.', 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80', 'Tangguh Segala Medan', 'Otomatis 8-Speed', 4.90, 1, 160),
+(7, 'Honda Brio RS', 'honda-brio-rs', 300000, 200000, 1, 'Mobil Saja', '1200 cc i-VTEC', '2023', '5 Orang', 4, 'City car lincah, stylish, dan irit bahan bakar untuk mobilitas praktis di perkotaan.', 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80', 'Hemat & Lincah (5 Kursi)', 'CVT Otomatis', 4.80, 1, 180);
 
 -- Data Pemesanan
-INSERT INTO `bookings` (`id`, `kode_orders`, `user_id`, `nama_pemesan`, `email`, `no_telpon`, `keterangan`, `jemput`, `tujuan`, `status`, `car_id`, `driver_id`, `pakai_sopir`, `dari_tanggal`, `sampai_tanggal`, `sewa_perhari`, `total_hari`, `total_harga`, `bank_pembayaran`, `is_ticket`, `ticket_title`, `driver_task_status`, `payment_status`) VALUES
-(10, 'TRX-20260802090405', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Kunjungan dinas instansi ke Bukittinggi dan Payakumbuh.', 'Bandara Internasional Minangkabau (BIM)', 'Bukittinggi & Payakumbuh', 'Proses', 2, 1, 1, '2026-11-19', '2026-11-21', 550000, 2, 1400000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Dalam Perjalanan', 'Lunas'),
-(11, 'TRX-20261119091200', 'user-2', 'Dewiit Safitri', 'dewiit.safitri@gmail.com', '0852-3456-9988', 'Penjemputan hotel untuk acara keluarga di Danau Singkarak.', 'Hotel Grand Zuri Padang', 'Danau Singkarak & Solok', 'Pending', 1, 1, 1, '2026-11-20', '2026-11-21', 350000, 1, 500000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Menunggu Konfirmasi', 'Menunggu Verifikasi'),
-(14, 'TRX-20260223090148', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Pemesanan lepas kunci untuk silaturahmi keluarga.', 'Jl. Linggar Jati 2, Padang', 'Kota Solok & Danau Singkarak', 'Proses', 1, NULL, 0, '2026-02-23', '2026-02-25', 350000, 2, 700000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Menunggu Konfirmasi', 'Lunas'),
-(7, 'TRX-20260627061400', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Antar jemput rombongan tamu VIP dari bandara ke hotel.', 'Bandara Internasional Minangkabau (BIM)', 'Hotel Grand Zuri Padang', 'Selesai', 4, 1, 1, '2026-06-27', '2026-06-28', 1200000, 1, 1400000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Perjalanan Selesai', 'Lunas'),
-(15, 'TRX-20260223090509', 'user-2', 'Muhammad Arsenio', 'muhammad.arsenio@gmail.com', '088812445677', 'Penyewaan weekend trip ke Pantai Carocok Painan.', 'Jl. Gumarang Jaya No. 8', 'Pantai Carocok Painan', 'Pending', 3, 2, 1, '2026-02-23', '2026-02-25', 400000, 2, 800000, 'BANK BRI (547601016142539 a/n Robby Prihandaya)', 0, NULL, 'Diterima', 'Menunggu Verifikasi');
+INSERT INTO `bookings` (`id`, `kode_orders`, `user_id`, `nama_pemesan`, `email`, `no_telpon`, `keterangan`, `jemput`, `tujuan`, `status`, `car_id`, `driver_id`, `pakai_sopir`, `dari_tanggal`, `sampai_tanggal`, `sewa_perhari`, `total_hari`, `total_harga`, `bank_pembayaran`, `is_ticket`, `ticket_title`, `driver_task_status`, `payment_status`, `passenger_count`, `seat_numbers`, `payment_method_type`, `departure_time`, `distance_km`, `driver_fee`, `fuel_cost`) VALUES
+(1, 'SHU-20261120083015', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Shuttle Bandung (Dipatiukur) -> Jakarta (Pancoran) | Kursi: [1A, 2A] | Jam: 08:00 WIB', 'Outlet Dipatiukur (Bandung)', 'Outlet Pancoran (Jakarta)', 'Proses', 2, 1, 1, '2026-11-20', '2026-11-20', 120000, 1, 240000, 'QRIS (NMID: ID1020038491829)', 1, 'Bandung (Dipatiukur) -> Jakarta (Pancoran)', 'Diterima', 'Lunas', 2, 'Kursi 1A, 2A', 'QRIS', '08:00 WIB', 0, 0, 0),
+(2, 'SHU-20261121140022', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Shuttle Tangerang (BSD) -> Bandung (Pasteur) | Kursi: [3] | Jam: 14:00 WIB', 'Outlet BSD City (Tangerang)', 'Outlet Pasteur (Bandung)', 'Pending', 2, 1, 1, '2026-11-21', '2026-11-21', 135000, 1, 135000, 'Transfer Bank (BCA)', 1, 'Tangerang (BSD) -> Bandung (Pasteur)', 'Menunggu Konfirmasi', 'Menunggu Verifikasi', 1, 'Kursi 3', 'Transfer Bank', '14:00 WIB', 0, 0, 0),
+(7, 'TRX-20260627061400', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Antar jemput rombongan tamu VIP dari bandara ke hotel.', 'Bandara Internasional Minangkabau (BIM)', 'Hotel Grand Zuri Padang', 'Selesai', 4, 1, 1, '2026-06-27', '2026-06-28', 1200000, 1, 1500000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Perjalanan Selesai', 'Lunas', 1, NULL, 'Transfer Bank', NULL, 25, 250000, 50000),
+(10, 'TRX-20260802090405', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Kunjungan dinas instansi ke Bukittinggi dan Payakumbuh.', 'Bandara Internasional Minangkabau (BIM)', 'Bukittinggi & Payakumbuh', 'Proses', 2, 1, 1, '2026-11-19', '2026-11-21', 550000, 2, 1775000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Dalam Perjalanan', 'Lunas', 1, NULL, 'Transfer Bank', NULL, 90, 540000, 135000),
+(11, 'TRX-20261119091200', 'user-2', 'Dewiit Safitri', 'dewiit.safitri@gmail.com', '0852-3456-9988', 'Penjemputan hotel untuk acara keluarga di Danau Singkarak.', 'Hotel Grand Zuri Padang', 'Danau Singkarak & Solok', 'Pending', 1, 1, 1, '2026-11-20', '2026-11-21', 350000, 1, 638000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Menunggu Konfirmasi', 'Menunggu Verifikasi', 1, NULL, 'Transfer Bank', NULL, 60, 210000, 78000),
+(14, 'TRX-20260223090148', 'user-1', 'Rahmat Hidayat', 'user@triprent.com', '0812-3456-7890', 'Pemesanan lepas kunci untuk silaturahmi keluarga.', 'Jl. Linggar Jati 2, Padang', 'Kota Solok & Danau Singkarak', 'Proses', 1, NULL, 0, '2026-02-23', '2026-02-25', 350000, 2, 778000, 'BANK BCA (0320943647 a/n Robby Prihandaya)', 0, NULL, 'Menunggu Konfirmasi', 'Lunas', 1, NULL, 'Transfer Bank', NULL, 60, 0, 78000),
+(15, 'TRX-20260223090509', 'user-2', 'Muhammad Arsenio', 'muhammad.arsenio@gmail.com', '088812445677', 'Penyewaan weekend trip ke Pantai Carocok Painan.', 'Jl. Gumarang Jaya No. 8', 'Pantai Carocok Painan', 'Pending', 3, 2, 1, '2026-02-23', '2026-02-25', 400000, 2, 1350000, 'BANK BRI (547601016142539 a/n Robby Prihandaya)', 0, NULL, 'Diterima', 'Menunggu Verifikasi', 1, NULL, 'Transfer Bank', NULL, 80, 430000, 120000);
 
 -- Data Transaksi
 INSERT INTO `transactions` (`id`, `order_id`, `order_code`, `customer_name`, `item_name`, `total_amount`, `payment_method`, `status`, `transaction_date`) VALUES
-('TXN-10', 10, 'TRX-20260802090405', 'Rahmat Hidayat', 'Toyota Innova Reborn', 1400000, 'BANK BCA', 'Lunas', CURRENT_TIMESTAMP),
-('TXN-11', 11, 'TRX-20261119091200', 'Dewiit Safitri', 'Toyota All New Avanza', 500000, 'BANK BCA', 'Menunggu Verifikasi', CURRENT_TIMESTAMP),
-('TXN-14', 14, 'TRX-20260223090148', 'Rahmat Hidayat', 'Toyota All New Avanza', 700000, 'BANK BCA', 'Lunas', '2026-02-23 09:01:48'),
-('TXN-7', 7, 'TRX-20260627061400', 'Rahmat Hidayat', 'Toyota HiAce Premio', 1400000, 'BANK BCA', 'Lunas', '2026-06-27 06:14:00'),
-('TXN-15', 15, 'TRX-20260223090509', 'Muhammad Arsenio', 'Toyota All New Rush', 800000, 'BANK BRI', 'Menunggu Verifikasi', '2026-02-23 09:05:09');
+('TXN-1', 1, 'SHU-20261120083015', 'Rahmat Hidayat', 'Bandung (Dipatiukur) -> Jakarta (Pancoran)', 240000, 'QRIS (NMID: ID1020038491829)', 'Lunas', CURRENT_TIMESTAMP),
+('TXN-2', 2, 'SHU-20261121140022', 'Rahmat Hidayat', 'Tangerang (BSD) -> Bandung (Pasteur)', 135000, 'Transfer Bank (BCA)', 'Menunggu Verifikasi', CURRENT_TIMESTAMP),
+('TXN-7', 7, 'TRX-20260627061400', 'Rahmat Hidayat', 'Toyota HiAce Premio', 1500000, 'BANK BCA', 'Lunas', '2026-06-27 06:14:00'),
+('TXN-10', 10, 'TRX-20260802090405', 'Rahmat Hidayat', 'Toyota Innova Reborn', 1775000, 'BANK BCA', 'Lunas', CURRENT_TIMESTAMP),
+('TXN-11', 11, 'TRX-20261119091200', 'Dewiit Safitri', 'Toyota All New Avanza', 638000, 'BANK BCA', 'Menunggu Verifikasi', CURRENT_TIMESTAMP),
+('TXN-14', 14, 'TRX-20260223090148', 'Rahmat Hidayat', 'Toyota All New Avanza', 778000, 'BANK BCA', 'Lunas', '2026-02-23 09:01:48'),
+('TXN-15', 15, 'TRX-20260223090509', 'Muhammad Arsenio', 'Toyota All New Rush', 1350000, 'BANK BRI', 'Menunggu Verifikasi', '2026-02-23 09:05:09');
 
 -- Data Penugasan Supir
 INSERT INTO `driver_assignments` (`id`, `order_id`, `driver_id`, `assigned_by`, `status_tugas`, `catatan`) VALUES

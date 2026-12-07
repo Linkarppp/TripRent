@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import '../models/company_profile.dart';
 import '../models/user.dart';
 import '../models/travel_ticket.dart';
 import '../models/transaction.dart';
+import '../services/api_service.dart';
 
 class TripRentStore extends ChangeNotifier {
   static final TripRentStore instance = TripRentStore._internal();
@@ -31,6 +33,73 @@ class TripRentStore extends ChangeNotifier {
   }
 
   Future<void> saveUsersNow() => _saveUsersToStorage();
+
+  Future<void> syncFromBackend() async {
+    final carsFuture = ApiService.instance.fetchCars();
+    final driversFuture = ApiService.instance.fetchDrivers();
+
+    final remoteCars = await carsFuture;
+    final remoteDrivers = await driversFuture;
+
+    var changed = false;
+    if (remoteCars != null && remoteCars.isNotEmpty) {
+      _cars = remoteCars;
+      changed = true;
+    }
+    if (remoteDrivers != null && remoteDrivers.isNotEmpty) {
+      _drivers = remoteDrivers;
+      changed = true;
+    }
+
+    final user = _currentUser;
+    if (user != null) {
+      ApiService.instance.setSession(
+        token: '${user.role}:${user.id}',
+        role: user.role,
+        userId: user.id,
+      );
+      final remoteOrders = await ApiService.instance.fetchOrders(
+        cars: _cars,
+        drivers: _drivers,
+      );
+      if (remoteOrders != null) {
+        _orders = remoteOrders;
+        changed = true;
+      }
+
+      final remoteTxs = await ApiService.instance.fetchTransactions();
+      if (remoteTxs != null) {
+        _transactions = remoteTxs;
+        changed = true;
+      } else if (remoteOrders != null) {
+        _initTransactions();
+      }
+
+      if (user.isAdmin) {
+        final remoteUsers = await ApiService.instance.fetchUsers();
+        if (remoteUsers != null && remoteUsers.isNotEmpty) {
+          for (final ru in remoteUsers) {
+            final idx = _users.indexWhere(
+              (u) => u.id == ru.id || u.email.toLowerCase() == ru.email.toLowerCase(),
+            );
+            if (idx == -1) {
+              _users.add(ru);
+            } else {
+              // Pertahankan password lokal jika backend mengembalikan kosong
+              _users[idx] = ru.copyWith(
+                password: ru.password.isEmpty ? _users[idx].password : ru.password,
+              );
+            }
+          }
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
+  }
 
   late List<Car> _cars;
   late List<Driver> _drivers;
@@ -713,12 +782,32 @@ class TripRentStore extends ChangeNotifier {
           }
         }
       }
+      final currentUserJson = prefs.getString('triprent_current_user_json');
       final currentUserId = prefs.getString('triprent_current_user_id');
+      if (_currentUser == null && currentUserJson != null && currentUserJson.isNotEmpty) {
+        try {
+          var restored = User.fromJson(
+            Map<String, dynamic>.from(jsonDecode(currentUserJson) as Map),
+          );
+          if (restored.foto != null &&
+              restored.foto!.contains('photo-1535713875002-d1d0cf377fde')) {
+            restored = restored.copyWith(clearFoto: true);
+          }
+          _currentUser = restored;
+        } catch (_) {}
+      }
       if (_currentUser == null && currentUserId != null) {
         final found = _users.where((u) => u.id == currentUserId);
         if (found.isNotEmpty) {
           _currentUser = found.first;
         }
+      }
+      if (_currentUser != null) {
+        ApiService.instance.setSession(
+          token: '${_currentUser!.role}:${_currentUser!.id}',
+          role: _currentUser!.role,
+          userId: _currentUser!.id,
+        );
       }
       final ordersJson = prefs.getString('triprent_orders');
       if (ordersJson != null && ordersJson.isNotEmpty) {
@@ -767,8 +856,13 @@ class TripRentStore extends ChangeNotifier {
       await prefs.setString('triprent_registered_drivers', jsonEncode(driversData));
       if (_currentUser != null) {
         await prefs.setString('triprent_current_user_id', _currentUser!.id);
+        await prefs.setString(
+          'triprent_current_user_json',
+          jsonEncode(_currentUser!.toJson()),
+        );
       } else {
         await prefs.remove('triprent_current_user_id');
+        await prefs.remove('triprent_current_user_json');
       }
     } catch (_) {}
   }
@@ -785,6 +879,119 @@ class TripRentStore extends ChangeNotifier {
       counter++;
     }
     return candidate;
+  }
+
+  // --- AUTENTIKASI & ROLE (SQL Backend + Fallback Lokal) ---
+  Future<({bool success, String message, User? user})> loginAsync({
+    required String identifier,
+    required String password,
+  }) async {
+    final cleanId = identifier.trim();
+    final cleanPass = password.trim();
+    if (cleanId.isEmpty || cleanPass.isEmpty) {
+      return (
+        success: false,
+        message: 'Email/username dan kata sandi wajib diisi.',
+        user: null,
+      );
+    }
+
+    final remote = await ApiService.instance.login(
+      identifier: cleanId,
+      password: cleanPass,
+    );
+    if (remote.reachable) {
+      if (!remote.success || remote.user == null) {
+        return (success: false, message: remote.message, user: null);
+      }
+      final u = remote.user!;
+      final idx = _users.indexWhere(
+        (existing) =>
+            existing.id == u.id ||
+            existing.email.toLowerCase() == u.email.toLowerCase(),
+      );
+      final merged = u.copyWith(password: cleanPass);
+      if (idx == -1) {
+        _users.insert(0, merged);
+      } else {
+        _users[idx] = merged;
+      }
+      _currentUser = merged;
+      await _saveUsersToStorage();
+      await syncFromBackend();
+      notifyListeners();
+      return (success: true, message: remote.message, user: _currentUser);
+    }
+
+    return login(identifier: identifier, password: password);
+  }
+
+  Future<({bool success, String message})> registerAsync({
+    required String namaLengkap,
+    required String email,
+    required String noTelp,
+    required String password,
+    String? username,
+    String? noSim,
+    String role = 'user',
+    bool autoLogin = true,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanPhone = noTelp.trim();
+    final cleanName = namaLengkap.trim();
+    final cleanPass = password.trim();
+
+    if (cleanName.isEmpty || cleanEmail.isEmpty || cleanPass.isEmpty) {
+      return (success: false, message: 'Semua kolom wajib diisi.');
+    }
+
+    final remote = await ApiService.instance.register(
+      namaLengkap: cleanName,
+      email: cleanEmail,
+      noTelp: cleanPhone,
+      password: cleanPass,
+      username: username,
+      noSim: noSim,
+      role: role,
+    );
+    if (remote.reachable) {
+      if (!remote.success) {
+        return (success: false, message: remote.message);
+      }
+      if (remote.user != null) {
+        final merged = remote.user!.copyWith(password: cleanPass);
+        final idx = _users.indexWhere(
+          (u) => u.id == merged.id || u.email.toLowerCase() == merged.email.toLowerCase(),
+        );
+        if (idx == -1) {
+          _users.insert(0, merged);
+        } else {
+          _users[idx] = merged;
+        }
+        if (autoLogin) {
+          _currentUser = merged;
+          ApiService.instance.setSession(
+            token: '${merged.role}:${merged.id}',
+            role: merged.role,
+            userId: merged.id,
+          );
+        }
+        await _saveUsersToStorage();
+        notifyListeners();
+      }
+      return (success: true, message: remote.message);
+    }
+
+    return register(
+      namaLengkap: namaLengkap,
+      email: email,
+      noTelp: noTelp,
+      password: password,
+      username: username,
+      noSim: noSim,
+      role: role,
+      autoLogin: autoLogin,
+    );
   }
 
   // --- AUTENTIKASI & ROLE ---
@@ -990,6 +1197,7 @@ class TripRentStore extends ChangeNotifier {
 
   void logout() {
     _currentUser = null;
+    ApiService.instance.clearSession();
     _saveUsersToStorage();
     notifyListeners();
   }
@@ -998,6 +1206,7 @@ class TripRentStore extends ChangeNotifier {
   void addUser(User user) {
     _users.insert(0, user);
     _saveUsersToStorage();
+    unawaited(ApiService.instance.addUser(user));
     notifyListeners();
   }
 
@@ -1009,6 +1218,7 @@ class TripRentStore extends ChangeNotifier {
         _currentUser = user;
       }
       _saveUsersToStorage();
+      unawaited(ApiService.instance.updateUser(user));
       notifyListeners();
     }
   }
@@ -1020,7 +1230,14 @@ class TripRentStore extends ChangeNotifier {
     final updated = (cleanUrl == null || cleanUrl.isEmpty)
         ? user.copyWith(clearFoto: true)
         : user.copyWith(foto: cleanUrl);
-    updateUser(updated);
+    final idx = _users.indexWhere((u) => u.id == updated.id);
+    if (idx != -1) {
+      _users[idx] = updated;
+    }
+    _currentUser = updated;
+    _saveUsersToStorage();
+    unawaited(ApiService.instance.updateCurrentUserPhoto(updated.id, updated.foto));
+    notifyListeners();
   }
 
   void deleteUser(String userId) {
@@ -1029,6 +1246,7 @@ class TripRentStore extends ChangeNotifier {
       _currentUser = null;
     }
     _saveUsersToStorage();
+    unawaited(ApiService.instance.deleteUser(userId));
     notifyListeners();
   }
 
@@ -1042,6 +1260,7 @@ class TripRentStore extends ChangeNotifier {
         _currentUser = _users[idx];
       }
       _saveUsersToStorage();
+      unawaited(ApiService.instance.toggleUserStatus(userId));
       notifyListeners();
     }
   }
@@ -1049,6 +1268,17 @@ class TripRentStore extends ChangeNotifier {
   // --- KELOLA MOBIL (ADMIN & USER) ---
   void addCar(Car car) {
     _cars.insert(0, car);
+    unawaited(
+      ApiService.instance.addCar(car).then((remoteId) {
+        if (remoteId != null) {
+          final idx = _cars.indexWhere((c) => c.id == car.id && c.nama == car.nama);
+          if (idx != -1) {
+            _cars[idx] = _cars[idx].copyWith(id: remoteId);
+            notifyListeners();
+          }
+        }
+      }),
+    );
     notifyListeners();
   }
 
@@ -1056,12 +1286,14 @@ class TripRentStore extends ChangeNotifier {
     final idx = _cars.indexWhere((c) => c.id == car.id);
     if (idx != -1) {
       _cars[idx] = car;
+      unawaited(ApiService.instance.updateCar(car));
       notifyListeners();
     }
   }
 
   void deleteCar(int carId) {
     _cars.removeWhere((c) => c.id == carId);
+    unawaited(ApiService.instance.deleteCar(carId));
     notifyListeners();
   }
 
@@ -1070,6 +1302,7 @@ class TripRentStore extends ChangeNotifier {
     if (idx != -1) {
       final old = _cars[idx];
       _cars[idx] = old.copyWith(aktif: !old.aktif);
+      unawaited(ApiService.instance.toggleCarAvailability(carId));
       notifyListeners();
     }
   }
@@ -1099,6 +1332,15 @@ class TripRentStore extends ChangeNotifier {
       _users.insert(0, driverUser);
     }
     _saveUsersToStorage();
+    unawaited(
+      ApiService.instance
+          .addDriver(driver, username: username, password: password)
+          .then((remoteId) {
+        if (remoteId != null) {
+          unawaited(syncFromBackend());
+        }
+      }),
+    );
     notifyListeners();
   }
 
@@ -1116,6 +1358,7 @@ class TripRentStore extends ChangeNotifier {
         );
       }
       _saveUsersToStorage();
+      unawaited(ApiService.instance.updateDriver(driver));
       notifyListeners();
     }
   }
@@ -1124,6 +1367,7 @@ class TripRentStore extends ChangeNotifier {
     _drivers.removeWhere((d) => d.id == driverId);
     _users.removeWhere((u) => u.driverId == driverId);
     _saveUsersToStorage();
+    unawaited(ApiService.instance.deleteDriver(driverId));
     notifyListeners();
   }
 
@@ -1136,6 +1380,7 @@ class TripRentStore extends ChangeNotifier {
         tersedia: status == 'Tersedia',
       );
       _saveUsersToStorage();
+      unawaited(ApiService.instance.updateDriverAvailability(driverId, status));
       notifyListeners();
     }
   }
@@ -1146,6 +1391,7 @@ class TripRentStore extends ChangeNotifier {
       final old = _drivers[idx];
       _drivers[idx] = old.copyWith(isAktif: !old.isAktif);
       _saveUsersToStorage();
+      unawaited(ApiService.instance.toggleDriverStatus(driverId));
       notifyListeners();
     }
   }
@@ -1170,6 +1416,7 @@ class TripRentStore extends ChangeNotifier {
       ),
     );
     _saveOrdersToStorage();
+    unawaited(ApiService.instance.createOrder(newOrder));
     notifyListeners();
   }
 
@@ -1178,6 +1425,7 @@ class TripRentStore extends ChangeNotifier {
     if (index != -1) {
       _orders[index] = _orders[index].copyWith(status: newStatus);
       _saveOrdersToStorage();
+      unawaited(ApiService.instance.updateOrderStatus(orderCode, newStatus));
       notifyListeners();
     }
   }
@@ -1195,6 +1443,7 @@ class TripRentStore extends ChangeNotifier {
         driverTaskStatus: 'Menunggu Konfirmasi',
       );
       _saveOrdersToStorage();
+      unawaited(ApiService.instance.assignDriver(orderCode, driverId));
       notifyListeners();
     }
   }
@@ -1216,6 +1465,7 @@ class TripRentStore extends ChangeNotifier {
         status: newOrderStatus,
       );
       _saveOrdersToStorage();
+      unawaited(ApiService.instance.updateDriverTaskStatus(orderCode, taskStatus));
       notifyListeners();
     }
   }
@@ -1224,6 +1474,7 @@ class TripRentStore extends ChangeNotifier {
     _orders.removeWhere((o) => o.kodeOrders == orderCode);
     _transactions.removeWhere((t) => t.orderCode == orderCode);
     _saveOrdersToStorage();
+    unawaited(ApiService.instance.deleteOrder(orderCode));
     notifyListeners();
   }
 
@@ -1239,6 +1490,7 @@ class TripRentStore extends ChangeNotifier {
           _transactions[tIdx].copyWith(status: newPaymentStatus);
     }
     _saveOrdersToStorage();
+    unawaited(ApiService.instance.verifyPayment(orderCode, newPaymentStatus));
     notifyListeners();
   }
 
@@ -1258,6 +1510,7 @@ class TripRentStore extends ChangeNotifier {
       );
     }
     _saveOrdersToStorage();
+    unawaited(ApiService.instance.uploadPaymentProof(orderCode, proofUrl));
     notifyListeners();
   }
 

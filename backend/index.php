@@ -1,13 +1,18 @@
 <?php
 // backend/index.php
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/config/database.php';
+
+$db = new Database();
+$conn = $db->getConnection();
+
 echo json_encode([
     'app' => 'TripRent REST API Backend',
-    'version' => '1.0.0',
+    'version' => '1.1.0',
     'status' => 'online',
+    'mysql_connected' => $conn !== null,
     'roles_supported' => ['admin', 'user', 'driver'],
     'endpoints' => [
-        '/api/auth.php' => 'Login, register, role check',
+        '/api/auth.php' => 'Login, register, update_photo',
         '/api/cars.php' => 'CRUD mobil & ketersediaan armada',
         '/api/drivers.php' => 'CRUD supir, toggle status & ketersediaan',
         '/api/users.php' => 'Kelola akun user pelanggan',

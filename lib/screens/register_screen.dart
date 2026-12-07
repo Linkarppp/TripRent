@@ -71,11 +71,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    await Future.delayed(const Duration(milliseconds: 250));
     await TripRentStore.instance.ensureLoaded();
 
     final customUsername = _usernameController.text.trim();
-    final result = TripRentStore.instance.register(
+    final result = await TripRentStore.instance.registerAsync(
       namaLengkap: _nameController.text,
       username: customUsername.isNotEmpty ? customUsername : null,
       email: _emailController.text,

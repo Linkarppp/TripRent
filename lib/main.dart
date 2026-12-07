@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data/mock_database.dart';
@@ -43,6 +44,12 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(TripRentStore.instance.syncFromBackend());
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(

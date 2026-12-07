@@ -86,6 +86,70 @@ class Car {
       detailImages: detailImages ?? this.detailImages,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nama': nama,
+      'namaSeo': namaSeo,
+      'hargaSewa': hargaSewa,
+      'hargaSopir': hargaSopir,
+      'durasi': durasi,
+      'termasuk': termasuk,
+      'mesin': mesin,
+      'tahun': tahun,
+      'kapasitas': kapasitas,
+      'stok': stok,
+      'keterangan': keterangan,
+      'gambarUtama': gambarUtama,
+      'aktif': aktif,
+      'hits': hits,
+      'category': category,
+      'rating': rating,
+      'transmisi': transmisi,
+      'detailImages': detailImages,
+    };
+  }
+
+  factory Car.fromJson(Map<String, dynamic> json) {
+    final gambar = (json['gambarUtama'] ?? json['gambar_utama'] ?? '').toString();
+    final rawDetails = json['detailImages'];
+    final details = rawDetails is List
+        ? rawDetails.map((e) => e.toString()).toList()
+        : (gambar.isNotEmpty ? [gambar] : <String>[]);
+
+    return Car(
+      id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      nama: (json['nama'] ?? '').toString(),
+      namaSeo: (json['namaSeo'] ?? json['nama_seo'] ?? '').toString(),
+      hargaSewa: json['hargaSewa'] is int
+          ? json['hargaSewa'] as int
+          : int.tryParse((json['hargaSewa'] ?? json['harga_sewa'] ?? '0').toString()) ?? 0,
+      hargaSopir: json['hargaSopir'] is int
+          ? json['hargaSopir'] as int
+          : int.tryParse((json['hargaSopir'] ?? json['harga_sopir'] ?? '200000').toString()) ?? 200000,
+      durasi: json['durasi'] is int
+          ? json['durasi'] as int
+          : int.tryParse(json['durasi']?.toString() ?? '1') ?? 1,
+      termasuk: (json['termasuk'] ?? 'Mobil Saja').toString(),
+      mesin: (json['mesin'] ?? '').toString(),
+      tahun: (json['tahun'] ?? '').toString(),
+      kapasitas: (json['kapasitas'] ?? '').toString(),
+      stok: json['stok'] is int
+          ? json['stok'] as int
+          : int.tryParse(json['stok']?.toString() ?? '1') ?? 1,
+      keterangan: (json['keterangan'] ?? '').toString(),
+      gambarUtama: gambar,
+      aktif: json['aktif'] == null || json['aktif'] == true || json['aktif'] == 1 || json['aktif'] == '1',
+      hits: json['hits'] is int
+          ? json['hits'] as int
+          : int.tryParse(json['hits']?.toString() ?? '0') ?? 0,
+      category: (json['category'] ?? CarCategory.keluarga).toString(),
+      rating: json['rating'] != null ? double.tryParse(json['rating'].toString()) ?? 4.8 : 4.8,
+      transmisi: (json['transmisi'] ?? 'Otomatis').toString(),
+      detailImages: details,
+    );
+  }
 }
 
 class CarCategory {
