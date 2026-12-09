@@ -1,3 +1,5 @@
+import '../data/route_cost_calculator.dart';
+
 class ShuttleOutlet {
   final String id;
   final String name;
@@ -121,65 +123,108 @@ class ShuttleDataHelper {
     ),
   ];
 
+  static int estimateTravelMinutes(int distanceKm) {
+    final avgSpeedKmh = distanceKm <= 35
+        ? 40.0
+        : (distanceKm <= 140 ? 45.0 : 52.0);
+    final rawMinutes = (distanceKm / avgSpeedKmh * 60).round();
+    final rounded = ((rawMinutes + 2) ~/ 5) * 5;
+    return rounded < 20 ? 20 : rounded;
+  }
+
+  static String formatDuration(int minutes) {
+    if (minutes < 60) {
+      return '$minutes Menit';
+    }
+    final hours = minutes ~/ 60;
+    final rem = minutes % 60;
+    if (rem == 0) {
+      return '$hours Jam';
+    }
+    return '$hours Jam $rem Menit';
+  }
+
+  static String _computeArrivalTime(String departureTime, int travelMinutes) {
+    final parts = departureTime.split(':');
+    final depHour = int.tryParse(parts[0]) ?? 0;
+    final depMin = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    final totalMins = (depHour * 60 + depMin + travelMinutes) % (24 * 60);
+    final arrHour = (totalMins ~/ 60).toString().padLeft(2, '0');
+    final arrMin = (totalMins % 60).toString().padLeft(2, '0');
+    return '$arrHour:$arrMin';
+  }
+
+  static int estimateTicketPrice({
+    required String origin,
+    required String destination,
+    required int distanceKm,
+  }) {
+    final lowerRoute = '${origin.toLowerCase()} ${destination.toLowerCase()}';
+    final isAirport = lowerRoute.contains('bandara') ||
+        lowerRoute.contains('bim') ||
+        lowerRoute.contains('soekarno') ||
+        lowerRoute.contains('kualanamu') ||
+        lowerRoute.contains('kertajati') ||
+        lowerRoute.contains('halim');
+
+    final rawFare = 12000 + (distanceKm * 650);
+    var roundedFare = ((rawFare + 2500) ~/ 5000) * 5000;
+    if (roundedFare < 25000) {
+      roundedFare = 25000;
+    }
+    if (isAirport) {
+      roundedFare += 15000;
+    }
+    return roundedFare;
+  }
+
   static List<ShuttleSchedule> getSchedules({
     required String origin,
     required String destination,
     required DateTime date,
     int passengers = 1,
   }) {
-    // Generate realistic schedule list based on selected route
-    final isBIMRoute = origin.contains('BIM') || destination.contains('BIM');
-    final isPekanbaru = origin.contains('Pekanbaru') || destination.contains('Pekanbaru');
-    final isPayakumbuh = origin.contains('Payakumbuh') || destination.contains('Payakumbuh');
-    final isBukittinggi = origin.contains('Bukittinggi') || destination.contains('Bukittinggi');
-
-    int basePrice = 65000;
-    String baseDuration = '2 Jam 15 Menit';
-    String route = '$origin ➔ $destination';
-
-    if (isBIMRoute) {
-      basePrice = 50000;
-      baseDuration = '45 Menit';
-    } else if (isPekanbaru) {
-      basePrice = 180000;
-      baseDuration = '5.5 Jam';
-    } else if (isPayakumbuh) {
-      basePrice = 75000;
-      baseDuration = '2.5 Jam';
-    } else if (isBukittinggi) {
-      basePrice = 65000;
-      baseDuration = '2 Jam 15 Menit';
-    }
+    final distanceKm = RouteCostCalculator.estimateDistanceKm(origin, destination);
+    final travelMinutes = estimateTravelMinutes(distanceKm);
+    final baseDuration = formatDuration(travelMinutes);
+    final basePrice = estimateTicketPrice(
+      origin: origin,
+      destination: destination,
+      distanceKm: distanceKm,
+    );
+    final route = '$origin ➔ $destination';
 
     final timeSlots = [
-      ('06:30', '08:45', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [1, 4]),
-      ('08:00', '10:15', 'Toyota HiAce Commuter Luxury', 'Luxury', basePrice + 5000, 12, [2, 3, 7]),
-      ('09:30', '11:45', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [5]),
-      ('11:00', '13:15', 'Toyota Innova Reborn VIP', 'VIP Shuttle', basePrice + 10000, 7, [1, 2]),
-      ('13:30', '15:45', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [3, 8]),
-      ('15:00', '17:15', 'Toyota HiAce Commuter Luxury', 'Luxury', basePrice + 5000, 12, [4, 6]),
-      ('16:30', '18:45', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [1, 2, 7]),
-      ('18:00', '20:15', 'Toyota Innova Reborn VIP', 'VIP Shuttle', basePrice + 10000, 7, [3]),
-      ('19:30', '21:45', 'Toyota HiAce Premio Night Express', 'Executive', basePrice, 10, [2, 5]),
-      ('21:00', '23:15', 'Toyota HiAce Luxury Night', 'Luxury', basePrice + 5000, 12, [1]),
+      ('06:30', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [1, 4]),
+      ('08:00', 'Toyota HiAce Commuter Luxury', 'Luxury', basePrice + 5000, 12, [2, 3, 7]),
+      ('09:30', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [5]),
+      ('11:00', 'Toyota Innova Reborn VIP', 'VIP Shuttle', basePrice + 10000, 7, [1, 2]),
+      ('13:30', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [3, 8]),
+      ('15:00', 'Toyota HiAce Commuter Luxury', 'Luxury', basePrice + 5000, 12, [4, 6]),
+      ('16:30', 'Toyota HiAce Premio Executive', 'Executive', basePrice, 10, [1, 2, 7]),
+      ('18:00', 'Toyota Innova Reborn VIP', 'VIP Shuttle', basePrice + 10000, 7, [3]),
+      ('19:30', 'Toyota HiAce Premio Night Express', 'Executive', basePrice, 10, [2, 5]),
+      ('21:00', 'Toyota HiAce Luxury Night', 'Luxury', basePrice + 5000, 12, [1]),
     ];
 
     return timeSlots.map((slot) {
-      final occupied = slot.$7;
-      final total = slot.$6;
+      final depTime = slot.$1;
+      final arrTime = _computeArrivalTime(depTime, travelMinutes);
+      final occupied = slot.$6;
+      final total = slot.$5;
       final available = total - occupied.length;
 
       return ShuttleSchedule(
-        id: 'SCH-${slot.$1.replaceAll(':', '')}',
+        id: 'SCH-${depTime.replaceAll(':', '')}',
         routeTitle: route,
         originOutlet: origin,
         destinationOutlet: destination,
-        departureTime: slot.$1,
-        arrivalTime: slot.$2,
+        departureTime: depTime,
+        arrivalTime: arrTime,
         duration: baseDuration,
-        vehicleName: slot.$3,
-        vehicleType: slot.$4,
-        price: slot.$5,
+        vehicleName: slot.$2,
+        vehicleType: slot.$3,
+        price: slot.$4,
         totalSeats: total,
         availableSeats: available,
         occupiedSeats: occupied,
@@ -189,7 +234,7 @@ class ShuttleDataHelper {
           'USB Charger Port',
           'Bagasi 20kg',
           'Air Mineral',
-          if (slot.$4 == 'VIP Shuttle') 'Snack Ringan',
+          if (slot.$3 == 'VIP Shuttle') 'Snack Ringan',
         ],
       );
     }).where((s) => s.availableSeats >= passengers).toList();

@@ -102,6 +102,21 @@ void main() {
       expect(schedules.first.price, greaterThan(0));
     });
 
+    test('1b. Short route Indramayu Kota -> Stasiun Jatibarang uses realistic ~30 min duration & lower fare', () {
+      final shortSchedules = ShuttleDataHelper.getSchedules(
+        origin: 'Indramayu Kota',
+        destination: 'Stasiun Jatibarang (Indramayu)',
+        date: DateTime.now().add(const Duration(days: 1)),
+        passengers: 1,
+      );
+
+      expect(shortSchedules, isNotEmpty);
+      expect(shortSchedules.first.departureTime, equals('06:30'));
+      expect(shortSchedules.first.arrivalTime, equals('07:00'));
+      expect(shortSchedules.first.duration, equals('30 Menit'));
+      expect(shortSchedules.first.price, equals(25000));
+    });
+
     test('2. Time of day filter categorizes morning, afternoon, evening schedules', () {
       final schedules = ShuttleDataHelper.getSchedules(
         origin: 'Padang (Pool Tunggul Hitam)',
